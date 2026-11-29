@@ -18,9 +18,12 @@ import LoginModal from "../features/auth/ui/LoginModal";
 import { userState } from "../shared/lib/recoil/atoms/userState";
 import { toast } from "react-toastify";
 import LoginSnackbar from "../shared/ui/Snackbar/LoginSnackbar";
+import { isSetlistWebView } from "../shared/lib/webview/setlistBridge";
 
 function LyricPage() {
   const { songId } = useParams<{ songId: string }>();
+  const isAppWebView = isSetlistWebView();
+  const snapPoints = [-32, -320, 42];
   const sheetRef = useRef<SheetRef>(null);
   const [currentSnap, setCurrentSnap] = useState<number | null>(null);
 
@@ -41,7 +44,7 @@ function LyricPage() {
     if (!songId) return;
 
     // 로그인 유저는 기록 저장 안 함
-    if (user) return;
+    if (isAppWebView || user) return;
 
     // 이미 로그인 유도 토스트 띄운 경우 중단
     if (sessionStorage.getItem("loginToastShown") === "true") return;
@@ -70,7 +73,7 @@ function LyricPage() {
         sessionStorage.setItem("loginToastShown", "true");
       }
     }
-  }, [songId]);
+  }, [songId, isAppWebView]);
 
   // 페이지 진입 시 스크롤 맨 위로 이동
   useEffect(() => {
@@ -224,7 +227,7 @@ function LyricPage() {
   }
 
   return (
-    <div>
+    <div className="select-none">
       {isFanchantLoading ? (
         <div className="flex justify-center items-center h-60">
           <BeatLoader
@@ -264,15 +267,14 @@ function LyricPage() {
                   sheetRef.current?.snapTo(2);
                 }}
                 ref={sheetRef}
-                snapPoints={[-32, -320, 42]}
+                snapPoints={snapPoints}
                 initialSnap={1} // 중간 위치에서 시작
                 onSnap={(snapIndex) => {
-                  const snapPoints = [-32, -320, 42];
                   setCurrentSnap(snapPoints[snapIndex]);
                 }}
               >
                 <Sheet.Container
-                  className="!mx-auto !max-w-md !bg-grayScaleBlack90 !rounded-t-30"
+                  className="!mx-auto !max-w-md !bg-grayScaleBlack90 !rounded-t-30 select-none"
                   style={{
                     left: "0",
                     right: "0",
@@ -336,11 +338,13 @@ function LyricPage() {
         </LyricModal>
       )}
 
-      <LoginModal
-        isOpen={isLoginModalOpen}
-        onClose={() => setIsLoginModalOpen(false)}
-        type="concertInfo"
-      />
+      {!isAppWebView && (
+        <LoginModal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+          type="concertInfo"
+        />
+      )}
     </div>
   );
 }
