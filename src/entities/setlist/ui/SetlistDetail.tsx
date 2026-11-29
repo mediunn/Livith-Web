@@ -1,6 +1,7 @@
 import { SetlistDetailProps } from "../types";
 import useSetlistDetail from "../../../features/setlist/model/useSetlistDetail";
 import EmptySetlistImageIcon from "../../../shared/assets/EmptyConcertImageIcon.svg";
+import ImageGradientOverlay from "../../../shared/ui/ImageGradientOverlay";
 import { formatDateRange } from "../../../shared/utils/formatDateRange";
 import { useEffect } from "react";
 function SetlistDetail({
@@ -25,7 +26,6 @@ function SetlistDetail({
   if (error) return null;
   return (
     <div className="w-full h-337 relative ">
-      <div className="h-337 absolute inset-0 bg-grayScaleBlack100 opacity-70"></div>
       {setlist?.imgUrl ? (
         <img src={setlist?.imgUrl} className="w-full h-full object-cover" />
       ) : (
@@ -34,6 +34,7 @@ function SetlistDetail({
           className="w-full h-full object-cover"
         />
       )}
+      <ImageGradientOverlay />
       <div className="absolute bottom-36 pl-16 w-full pr-36">
         {setlist?.status && (
           <div className="bg-grayScaleBlack90 rounded-24 px-13 py-7 w-fit">
