@@ -23,7 +23,7 @@ import { isSetlistWebView } from "../shared/lib/webview/setlistBridge";
 function LyricPage() {
   const { songId } = useParams<{ songId: string }>();
   const isAppWebView = isSetlistWebView();
-  const snapPoints = [-32, -320, window.matchMedia("(max-width: 767px)").matches ? 150 : 42];
+  const snapPoints = [-32, -320, 42];
   const sheetRef = useRef<SheetRef>(null);
   const [currentSnap, setCurrentSnap] = useState<number | null>(null);
 
