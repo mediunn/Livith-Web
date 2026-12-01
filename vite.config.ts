@@ -11,7 +11,19 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(file
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
-  plugins: [react(), svgr()],
+  plugins: [react(), svgr(), {
+    name: "local-app-concert-preview",
+    apply: "serve",
+    configureServer(server) {
+      // Keep token initialization and browser analytics out of the preview entry.
+      server.middlewares.use((req, _res, next) => {
+        if (req.method === "GET" && req.url?.split("?", 1)[0].startsWith("/app/concert/")) {
+          req.url = "/app-concert.html";
+        }
+        next();
+      });
+    },
+  }],
   test: {
     projects: [{
       extends: true,

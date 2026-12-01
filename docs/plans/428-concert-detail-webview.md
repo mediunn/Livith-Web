@@ -17,7 +17,8 @@
 - MD와 기존 셋리스트는 네이티브 push로 이동하고 부모 상세의 탭·스크롤을 보존한다.
 - 초기 탭/섹션, 예매 복귀 안내, 기존 앱 외부 링크 방식, 이벤트 의미를 유지한다.
 - 이번 범위 밖: Android 연결, Release 전환, 새 의존성, 전역 로그인/axios 구조 개편, 기존 셋리스트 계약 교체.
-- 현재 요청은 브랜치·계획 작성까지다. 제품 코드 변경은 계획 확인 후 진행한다.
+- 첫 로컬 구현은 공개 본문과 초기 탭·섹션만 연결한다. `npm run dev -- --host localhost --port 5173 --strictPort`로 띄운 Vite 개발 서버만 `/app/concert/:concertId`를 별도 HTML로 제공한다. 일반 웹과 배포 빌드는 이 진입점으로 바꾸지 않는다.
+- 이 진입점은 일반 웹의 로그인 초기화·분석 스크립트를 사용하지 않는다. 네이티브 `ready`가 성공해야 공개 GET을 시도하며 쿠키·토큰은 넘기지 않는다. 관심·댓글·MD 이동·분석은 후속 작업이다.
 
 ## 작업 항목
 - [ ] 1. 아래 공동 계약을 iOS 계획과 대조하고 실제 데이터 타입·시간 예산을 확정한다.
@@ -107,6 +108,12 @@
 - 웹 MD 페이지는 현재 ticketUrl이 없으면 null을 반환한다. 전환 중 임의로 기존 표시 정책을 바꾸지 않고 로딩/오류와 무데이터 상태를 구분한다.
 - 늦은 응답 이후 mutation 잠금을 무조건 풀어 중복 변경을 유발하지 않는다.
 - 테스트 설정은 이미 `vitest.unit.config.ts`가 있으므로 Storybook 브라우저 테스트 설정과 분리해 사용한다.
+
+## 첫 로컬 연결의 검증
+
+- 공개 GET의 쿠키·토큰 미전송과 인증 오류 재시도 금지, 공연 ID·탭·섹션 검증 및 브리지 부재 처리: Vitest 12건 통과(기존 셋리스트 6건 포함).
+- 로컬 HTTP에서 `/app/concert/102`와 `/concert/102`가 각각 별도 앱 HTML과 기존 웹 HTML을 반환하는 것을 확인했다. 앱 HTML에는 웹 분석 스크립트가 없다. TypeScript 및 일반 웹 빌드 통과.
+- 실제 로그인 상태의 iOS 앱 화면에서 스크롤과 표시를 연결하는 통합 검증은 아직 하지 않았다.
 
 ## 검증 방법
 - [ ] 명령: `npx vitest run --config vitest.unit.config.ts src/shared/lib/webview/concertBridge.test.ts src/shared/lib/webview/setlistBridge.test.ts`
