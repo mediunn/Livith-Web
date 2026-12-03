@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -71,7 +71,15 @@ function Retry({
   );
 }
 
-function AppConcertBody({ ready }: { ready: ReadyState }) {
+type PendingCommentAction = { needsRefresh: boolean };
+
+function AppConcertBody({
+  ready,
+  pendingCommentAction,
+}: {
+  ready: ReadyState;
+  pendingCommentAction: RefObject<PendingCommentAction | null>;
+}) {
   const id = ready.concertId;
   const [tab, setTab] = useState<ConcertTab>(ready.initialTab);
   const [pendingSection, setPendingSection] = useState<ConcertSection | null>(
@@ -133,7 +141,14 @@ function AppConcertBody({ ready }: { ready: ReadyState }) {
   const commentActionsDisabled = comments.isFetching || commentActionPending;
 
   async function changeComment(commentId: number, isMine: boolean) {
-    if (commentActionsDisabled) return;
+    if (
+      pendingCommentAction.current ||
+      queries.isFetching({ queryKey: commentQueryKey })
+    )
+      return;
+
+    const pending = { needsRefresh: false };
+    pendingCommentAction.current = pending;
     setCommentActionError(false);
     setCommentActionPending(true);
 
@@ -142,12 +157,16 @@ function AppConcertBody({ ready }: { ready: ReadyState }) {
       if (
         (await requestConcertCommentAction(action, id, commentId)) === "success"
       ) {
-        await queries.invalidateQueries({ queryKey: commentQueryKey });
+        pending.needsRefresh = true;
       }
     } catch {
       setCommentActionError(true);
     } finally {
+      pendingCommentAction.current = null;
       setCommentActionPending(false);
+      if (pending.needsRefresh) {
+        await queries.invalidateQueries({ queryKey: commentQueryKey });
+      }
     }
   }
 
@@ -345,6 +364,7 @@ export function AppConcertPreview({ id }: { id: number }) {
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState<ReadyState | null>(null);
   const [failed, setFailed] = useState(false);
+  const pendingCommentAction = useRef<PendingCommentAction | null>(null);
   useEffect(() => {
     let active = true;
     const queryKey = concertCommentsQueryKey(id);
@@ -352,7 +372,13 @@ export function AppConcertPreview({ id }: { id: number }) {
       if (queries.isFetching({ queryKey })) {
         await queries.refetchQueries({ queryKey }, { cancelRefetch: false });
       }
-      if (active) await queries.invalidateQueries({ queryKey });
+      if (!active) return;
+      const pending = pendingCommentAction.current;
+      if (pending) {
+        pending.needsRefresh = true;
+      } else {
+        await queries.invalidateQueries({ queryKey });
+      }
     }
     const stopListening = onConcertCommentCreated(
       id,
@@ -397,7 +423,11 @@ export function AppConcertPreview({ id }: { id: number }) {
   return (
     <QueryClientProvider client={queries}>
       <ConcertDetailReadOnly.Provider value={true}>
-        <AppConcertBody key={id} ready={ready} />
+        <AppConcertBody
+          key={id}
+          ready={ready}
+          pendingCommentAction={pendingCommentAction}
+        />
       </ConcertDetailReadOnly.Provider>
     </QueryClientProvider>
   );
