@@ -1,7 +1,7 @@
 interface ConcertMoreButtonProps {
   label: string;
   icon?: string;
-  onClick: () => void;
+  onClick?: () => void;
   disabled?: boolean;
   right?: number;
   top?: number;

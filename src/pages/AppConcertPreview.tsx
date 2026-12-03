@@ -1,94 +1,218 @@
 import { useEffect, useState } from "react";
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+} from "@tanstack/react-query";
 import { getPublicConcert } from "../entities/concert/api/getPublicConcert";
-import { concertTabs, requestConcertReady, setConcertHeader, type ConcertTab, type ReadyState, type ConcertSection } from "../shared/lib/webview/concertBridge";
+import ConcertDetailHeader from "../entities/concert/ui/ConcertDetailHeader";
+import {
+  concertTabs,
+  requestConcertReady,
+  setConcertHeader,
+  type ConcertTab,
+  type ReadyState,
+  type ConcertSection,
+} from "../shared/lib/webview/concertBridge";
+import ArtistTabPanel from "../entities/concert/ui/ArtistTabPanel";
+import ConcertDetailSections, {
+  type ConcertDetailSectionsProps,
+} from "../entities/concert/ui/ConcertDetailSections";
+import ConcertDetailTabs from "../entities/concert/ui/ConcertDetailTabs";
+import { ConcertDetailReadOnly } from "../entities/concert/ui/ConcertDetailReadOnly";
+import EmptyConcertInfoTabPanel from "../entities/concert/ui/EmptyConcertInfoTabPanel";
+import SetlistTabPanel from "../entities/concert/ui/SetlistTabPanel";
+import { ConcertStatus } from "../entities/concert/types";
+import AlarmIcon from "../shared/assets/AlarmIcon.svg";
+import ConcertMoreBtn from "../shared/ui/ConcertMoreButton/ConcertMoreButton";
+import {
+  getConcertDisplayTitle,
+  getConcertDisplayVenue,
+} from "../shared/utils/concertDisplay";
 import { formatDateRange } from "../shared/utils/formatDateRange";
-import { getImageSrc } from "../shared/utils/getImageSrc";
 
-const queries = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } });
-const labels = ["아티스트 상세", "콘서트 상세", "셋리스트", "소통·댓글"];
+const queries = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+});
+const focusTargets: Record<
+  ConcertSection,
+  ConcertDetailSectionsProps["focusTarget"]
+> = {
+  schedule: "schedule",
+  concertInfo: "concertDetail",
+  merchandise: "md",
+};
 
 function Retry({ retry }: { retry: () => void }) {
-  return <div role="alert" className="p-20">공연 정보를 불러오지 못했어요. <button type="button" onClick={retry}>다시 시도</button></div>;
+  return (
+    <div role="alert" className="p-20">
+      공연 정보를 불러오지 못했어요.{" "}
+      <button type="button" onClick={retry}>
+        다시 시도
+      </button>
+    </div>
+  );
 }
 
 function AppConcertBody({ ready }: { ready: ReadyState }) {
   const id = ready.concertId;
   const [tab, setTab] = useState<ConcertTab>(ready.initialTab);
-  const [pendingSection, setPendingSection] = useState<ConcertSection | null>(ready.initialSection);
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const concert = useQuery({ queryKey: ["appConcert", id], queryFn: ({ signal }) => getPublicConcert(id, "", signal) });
+  const [pendingSection, setPendingSection] = useState<ConcertSection | null>(
+    ready.initialSection,
+  );
+  const concert = useQuery({
+    queryKey: ["appConcert", id],
+    queryFn: ({ signal }) => getPublicConcert(id, "", signal),
+  });
   const artist = useQuery({
-    queryKey: ["appConcertArtist", id], enabled: !!concert.data && tab === "artistDetail",
+    queryKey: ["appConcertArtist", id],
+    enabled: !!concert.data && tab === "artistDetail",
     queryFn: async ({ signal }) => ({
       artist: await getPublicConcert(id, "artist", signal),
       cultures: await getPublicConcert(id, "cultures", signal),
     }),
   });
   const detail = useQuery({
-    queryKey: ["appConcertDetail", id], enabled: !!concert.data && tab === "concertInfo",
+    queryKey: ["appConcertDetail", id],
+    enabled: !!concert.data && tab === "concertInfo",
     queryFn: async ({ signal }) => {
       const [schedules, information, merchandise] = await Promise.all([
-        getPublicConcert(id, "schedule", signal), getPublicConcert(id, "info", signal), getPublicConcert(id, "mds", signal),
+        getPublicConcert(id, "schedule", signal),
+        getPublicConcert(id, "info", signal),
+        getPublicConcert(id, "mds", signal),
       ]);
       return { schedules, information, merchandise };
     },
   });
   const setlists = useQuery({
-    queryKey: ["appConcertSetlists", id], enabled: !!concert.data && tab === "setlist",
+    queryKey: ["appConcertSetlists", id],
+    enabled: !!concert.data && tab === "setlist",
     queryFn: ({ signal }) => getPublicConcert(id, "setlists", signal),
   });
+  const title = concert.data ? getConcertDisplayTitle(concert.data) : "";
   useEffect(() => {
-    if (concert.data?.title) setConcertHeader(concert.data.title);
-  }, [concert.data?.title]);
-  useEffect(() => {
-    if (!pendingSection || !anchor) return;
-    const frame = requestAnimationFrame(() => {
-      anchor.scrollIntoView({ block: "start" });
-      setPendingSection(null);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [anchor, pendingSection]);
-
+    if (title) setConcertHeader(title);
+  }, [title]);
   if (concert.isError) return <Retry retry={() => void concert.refetch()} />;
-  if (!concert.data) return <p role="status" className="p-20">공연 정보를 불러오는 중이에요.</p>;
-  const { title, poster, venue, startDate, endDate, introduction } = concert.data;
-  const refFor = (section: ConcertSection) => pendingSection === section ? setAnchor : undefined;
+  if (!concert.data)
+    return (
+      <p role="status" className="p-20">
+        공연 정보를 불러오는 중이에요.
+      </p>
+    );
+  const {
+    poster,
+    introduction,
+    artist: artistName,
+    label,
+    startDate,
+    endDate,
+    status,
+    ticketUrl,
+  } = concert.data;
+  const artistInfo = artist.data?.artist;
+  const cultures = artist.data?.cultures ?? [];
+  const {
+    schedules = [],
+    information = [],
+    merchandise = [],
+  } = detail.data ?? {};
+
   return (
-    <article className="mx-auto min-h-screen max-w-md bg-grayScaleBlack100 text-white">
-      <div className="space-y-12 p-20">
-        {poster && <img src={getImageSrc(poster)} alt="" className="w-full max-h-80 rounded-xl object-contain" />}
-        <h1 className="text-xl font-semibold">{title}</h1>
-        <p>{formatDateRange(startDate, endDate)}</p><p>{venue}</p>
-      </div>
-      <nav aria-label="공연 상세 항목" className="sticky top-0 z-10 flex bg-grayScaleBlack100">
-        {concertTabs.map((value, index) => <button key={value} type="button" aria-pressed={tab === value}
-          className="flex-1 p-8 text-sm aria-pressed:font-bold" onClick={() => {
-            setPendingSection(null);
-            setTab(value);
-          }}>{labels[index]}</button>)}
-      </nav>
-      <div className="space-y-16 p-20">
-        {tab === "artistDetail" && (artist.isError ? <Retry retry={() => void artist.refetch()} /> :
-          <><p>{introduction}</p><p>{artist.data?.artist?.detail}</p>
-            {artist.data?.cultures.map(item => <section key={item.id}><h2>{item.title}</h2><p>{item.content}</p></section>)}</>)}
-        {tab === "concertInfo" && (detail.isError ? <Retry retry={() => void detail.refetch()} /> :
-          !detail.data ? <p role="status">콘서트 상세를 불러오는 중이에요.</p> : <>
-            <section className="scroll-mt-48" ref={refFor("schedule")}><h2>공연 일정</h2>
-              {detail.data.schedules.length ? detail.data.schedules.map(s =>
-                <p key={s.id}>{s.category} · {s.scheduledAt}</p>) : <p>등록된 일정이 없어요.</p>}
-            </section>
-            <section className="scroll-mt-48" ref={refFor("concertInfo")}><h2>공연 정보</h2>
-              {detail.data.information.map(v => <div key={v.id}><h3>{v.category}</h3><p>{v.content}</p></div>)}
-            </section>
-            <section className="scroll-mt-48" ref={refFor("merchandise")}><h2>MD</h2>
-              {detail.data.merchandise.map(v => <p key={v.id}>{v.name} · {v.price}</p>)}
-            </section>
-          </>)}
-        {tab === "setlist" && (setlists.isError ? <Retry retry={() => void setlists.refetch()} /> :
-          setlists.data?.map(v => <p key={v.id}>{v.title}</p>))}
-        {tab === "community" && <p>댓글은 이번 읽기 전용 미리보기에서 제공하지 않아요.</p>}
-      </div>
+    <article className="mx-auto min-h-screen w-full max-w-md bg-grayScaleBlack100">
+      <ConcertDetailHeader
+        imageUrl={poster}
+        title={title}
+        date={formatDateRange(startDate, endDate)}
+        venue={getConcertDisplayVenue(concert.data)}
+        artist={artistName}
+        label={label}
+      >
+        {status !== ConcertStatus.CANCELED &&
+          status !== ConcertStatus.COMPLETED && (
+            <ConcertMoreBtn
+              label="소식 받기"
+              icon={AlarmIcon}
+              iconPosition="left"
+              right={16}
+              top={0}
+              disabled
+            />
+          )}
+      </ConcertDetailHeader>
+      <ConcertDetailTabs
+        value={String(concertTabs.indexOf(tab) + 1)}
+        stickyTop={0}
+        onChange={(_, value) => {
+          const selectedTab = concertTabs[Number(value) - 1];
+          if (!selectedTab) return;
+
+          setPendingSection(null);
+          setTab(selectedTab);
+        }}
+        artist={
+          artist.isError ? (
+            <Retry retry={() => void artist.refetch()} />
+          ) : artist.isLoading ? (
+            <p role="status" className="p-20">
+              아티스트 상세를 불러오는 중이에요.
+            </p>
+          ) : !artistInfo && cultures.length === 0 ? (
+            <EmptyConcertInfoTabPanel text="아티스트 상세가 없어요" />
+          ) : (
+            <ArtistTabPanel
+              introduction={introduction}
+              concertId={id}
+              artist={artistInfo?.artist || ""}
+              debutDate={artistInfo?.debutDate || ""}
+              category={artistInfo?.category || ""}
+              detail={artistInfo?.detail || ""}
+              instagramUrl={artistInfo?.instagramUrl || ""}
+              twitterUrl={artistInfo?.twitterUrl || ""}
+              keywords={artistInfo?.keywords || []}
+              imgUrl={artistInfo?.imgUrl || ""}
+              concertCulture={cultures}
+            />
+          )
+        }
+        details={
+          detail.isError ? (
+            <Retry retry={() => void detail.refetch()} />
+          ) : detail.isLoading ? (
+            <p role="status" className="p-20">
+              콘서트 상세를 불러오는 중이에요.
+            </p>
+          ) : !schedules.length &&
+            !information.length &&
+            !merchandise.length ? (
+            <EmptyConcertInfoTabPanel text="콘서트 상세가 없어요" />
+          ) : (
+            <ConcertDetailSections
+              ticketUrl={ticketUrl}
+              schedules={schedules}
+              concertRequiredInfo={information}
+              mds={merchandise}
+              focusTarget={pendingSection && focusTargets[pendingSection]}
+            />
+          )
+        }
+        setlists={
+          setlists.isError ? (
+            <Retry retry={() => void setlists.refetch()} />
+          ) : setlists.isLoading ? (
+            <p role="status" className="p-20">
+              셋리스트를 불러오는 중이에요.
+            </p>
+          ) : setlists.data?.length ? (
+            <SetlistTabPanel setlist={setlists.data} />
+          ) : (
+            <EmptyConcertInfoTabPanel text="셋리스트가 없어요" />
+          )
+        }
+        comments={
+          <EmptyConcertInfoTabPanel text="앱에서 댓글을 불러오는 기능을 연결 중이에요." />
+        }
+      />
     </article>
   );
 }
@@ -100,15 +224,45 @@ export function AppConcertPreview({ id }: { id: number }) {
   useEffect(() => {
     let active = true;
     // Only the local, in-process handshake is timed here, not network API calls.
-    const timeout = window.setTimeout(() => { active = false; setFailed(true); }, 3000);
-    void requestConcertReady(id).then(value => {
-      if (active) setReady(value);
-    }, () => {
-      if (active) setFailed(true);
-    }).finally(() => window.clearTimeout(timeout));
-    return () => { active = false; window.clearTimeout(timeout); };
+    const timeout = window.setTimeout(() => {
+      active = false;
+      setFailed(true);
+    }, 3000);
+    void requestConcertReady(id)
+      .then(
+        (value) => {
+          if (active) setReady(value);
+        },
+        () => {
+          if (active) setFailed(true);
+        },
+      )
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+    };
   }, [id, attempt]);
-  if (failed) return <Retry retry={() => { setFailed(false); setAttempt(n => n + 1); }} />;
-  if (!ready) return <p role="status" className="p-20">앱과 연결하는 중이에요.</p>;
-  return <QueryClientProvider client={queries}><AppConcertBody key={id} ready={ready} /></QueryClientProvider>;
+  if (failed)
+    return (
+      <Retry
+        retry={() => {
+          setFailed(false);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  if (!ready)
+    return (
+      <p role="status" className="p-20">
+        앱과 연결하는 중이에요.
+      </p>
+    );
+  return (
+    <QueryClientProvider client={queries}>
+      <ConcertDetailReadOnly.Provider value={true}>
+        <AppConcertBody key={id} ready={ready} />
+      </ConcertDetailReadOnly.Provider>
+    </QueryClientProvider>
+  );
 }

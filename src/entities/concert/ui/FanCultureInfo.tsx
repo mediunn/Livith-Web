@@ -1,3 +1,4 @@
+import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
 import FanCultureSwiper from "./FanCultureSwiper";
 import { ConcertCulture } from "../api/getConcertCulture";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
@@ -8,6 +9,7 @@ interface FanCultureInfoProps {
 }
 
 function FanCultureInfo({ concertCulture, cultureCount }: FanCultureInfoProps) {
+  const readOnly = useConcertDetailReadOnly();
   const handleClick = () => {
     window.amplitude.track("click_report_fan_tips");
     window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
@@ -33,6 +35,7 @@ function FanCultureInfo({ concertCulture, cultureCount }: FanCultureInfoProps) {
           </div>
           <SmallReportBtn
             onClick={handleClick}
+            disabled={readOnly}
             className="border border-solid border-grayScaleBlack80"
             label="정보 제보"
           />

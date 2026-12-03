@@ -1,3 +1,4 @@
+import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
 import ConcertInfoCarousel from "../../../widgets/ConcertInfoCarousel";
 import { ConcertRequired } from "../api/getConcertRequiredInfo";
@@ -8,6 +9,7 @@ type RequiredInfoProps = {
 };
 
 function RequiredInfo({ concertRequiredInfo, ticketUrl }: RequiredInfoProps) {
+  const readOnly = useConcertDetailReadOnly();
   const handleClick = () => {
     window.amplitude.track("click_report_concert_info");
     window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
@@ -25,6 +27,7 @@ function RequiredInfo({ concertRequiredInfo, ticketUrl }: RequiredInfoProps) {
 
           <SmallReportBtn
             onClick={handleClick}
+            disabled={readOnly}
             className="border border-solid border-grayScaleBlack80"
             label="정보 제보"
           />
@@ -32,7 +35,7 @@ function RequiredInfo({ concertRequiredInfo, ticketUrl }: RequiredInfoProps) {
         {concertRequiredInfo && (
           <ConcertInfoCarousel
             concertRequiredInfo={concertRequiredInfo}
-            ticketUrl={ticketUrl}
+            ticketUrl={readOnly ? "" : ticketUrl}
           />
         )}
       </div>
