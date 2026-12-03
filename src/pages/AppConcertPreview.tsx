@@ -54,6 +54,20 @@ const focusTargets: Record<
   merchandise: "md",
 };
 
+function usePublicConcertSection<
+  Section extends Exclude<Parameters<typeof getPublicConcert>[1], "">,
+>(
+  id: number,
+  section: Section,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["appConcert", id, section],
+    queryFn: ({ signal }) => getPublicConcert(id, section, signal),
+    enabled,
+  });
+}
+
 function Retry({
   retry,
   message = "공연 정보를 불러오지 못했어요.",
@@ -91,26 +105,13 @@ function AppConcertBody({
     queryKey: ["appConcert", id],
     queryFn: ({ signal }) => getPublicConcert(id, "", signal),
   });
-  const artist = useQuery({
-    queryKey: ["appConcertArtist", id],
-    enabled: !!concert.data && tab === "artistDetail",
-    queryFn: async ({ signal }) => ({
-      artist: await getPublicConcert(id, "artist", signal),
-      cultures: await getPublicConcert(id, "cultures", signal),
-    }),
-  });
-  const detail = useQuery({
-    queryKey: ["appConcertDetail", id],
-    enabled: !!concert.data && tab === "concertInfo",
-    queryFn: async ({ signal }) => {
-      const [schedules, information, merchandise] = await Promise.all([
-        getPublicConcert(id, "schedule", signal),
-        getPublicConcert(id, "info", signal),
-        getPublicConcert(id, "mds", signal),
-      ]);
-      return { schedules, information, merchandise };
-    },
-  });
+  const showArtist = !!concert.data && tab === "artistDetail";
+  const showDetails = !!concert.data && tab === "concertInfo";
+  const artist = usePublicConcertSection(id, "artist", showArtist);
+  const culture = usePublicConcertSection(id, "cultures", showArtist);
+  const schedule = usePublicConcertSection(id, "schedule", showDetails);
+  const requiredInfo = usePublicConcertSection(id, "info", showDetails);
+  const md = usePublicConcertSection(id, "mds", showDetails);
   const setlists = useQuery({
     queryKey: ["appConcertSetlists", id],
     enabled: !!concert.data && tab === "setlist",
@@ -195,13 +196,23 @@ function AppConcertBody({
     status,
     ticketUrl,
   } = concert.data;
-  const artistInfo = artist.data?.artist;
-  const cultures = artist.data?.cultures ?? [];
-  const {
-    schedules = [],
-    information = [],
-    merchandise = [],
-  } = detail.data ?? {};
+  const artistInfo = artist.data;
+  const cultures = culture.data ?? [];
+  const schedules = schedule.data ?? [];
+  const information = requiredInfo.data ?? [];
+  const merchandise = md.data ?? [];
+  const failedArtistQueries = [artist, culture].filter((query) => query.isError);
+  const details = [schedule, requiredInfo, md];
+  const failedDetailQueries = details.filter((query) => query.isError);
+  const sectionContent = {
+    schedule: schedules,
+    concertInfo: information,
+    merchandise,
+  };
+  const focusTarget =
+    pendingSection && sectionContent[pendingSection].length
+      ? focusTargets[pendingSection]
+      : null;
 
   return (
     <article className="mx-auto min-h-screen w-full max-w-md bg-grayScaleBlack100">
@@ -237,15 +248,7 @@ function AppConcertBody({
           setTab(selectedTab);
         }}
         artist={
-          artist.isError ? (
-            <Retry retry={() => void artist.refetch()} />
-          ) : artist.isLoading ? (
-            <p role="status" className="p-20">
-              아티스트 상세를 불러오는 중이에요.
-            </p>
-          ) : !artistInfo && cultures.length === 0 ? (
-            <EmptyConcertInfoTabPanel text="아티스트 상세가 없어요" />
-          ) : (
+          artistInfo || cultures.length > 0 ? (
             <ArtistTabPanel
               introduction={introduction}
               concertId={id}
@@ -259,27 +262,41 @@ function AppConcertBody({
               imgUrl={artistInfo?.imgUrl || ""}
               concertCulture={cultures}
             />
+          ) : artist.isLoading || culture.isLoading ? (
+            <p role="status" className="p-20">
+              아티스트 상세를 불러오는 중이에요.
+            </p>
+          ) : failedArtistQueries.length > 0 ? (
+            <Retry
+              retry={() =>
+                failedArtistQueries.forEach((query) => void query.refetch())
+              }
+            />
+          ) : (
+            <EmptyConcertInfoTabPanel text="아티스트 상세가 없어요" />
           )
         }
         details={
-          detail.isError ? (
-            <Retry retry={() => void detail.refetch()} />
-          ) : detail.isLoading ? (
-            <p role="status" className="p-20">
-              콘서트 상세를 불러오는 중이에요.
-            </p>
-          ) : !schedules.length &&
-            !information.length &&
-            !merchandise.length ? (
-            <EmptyConcertInfoTabPanel text="콘서트 상세가 없어요" />
-          ) : (
+          schedules.length || information.length || merchandise.length ? (
             <ConcertDetailSections
               ticketUrl={ticketUrl}
               schedules={schedules}
               concertRequiredInfo={information}
               mds={merchandise}
-              focusTarget={pendingSection && focusTargets[pendingSection]}
+              focusTarget={focusTarget}
             />
+          ) : details.some((query) => query.isLoading) ? (
+            <p role="status" className="p-20">
+              콘서트 상세를 불러오는 중이에요.
+            </p>
+          ) : failedDetailQueries.length > 0 ? (
+            <Retry
+              retry={() =>
+                failedDetailQueries.forEach((query) => void query.refetch())
+              }
+            />
+          ) : (
+            <EmptyConcertInfoTabPanel text="콘서트 상세가 없어요" />
           )
         }
         setlists={
