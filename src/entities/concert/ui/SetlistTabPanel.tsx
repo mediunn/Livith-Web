@@ -1,16 +1,15 @@
-import { useNavigate } from "react-router-dom";
-import { Setlist } from "../api/getSetlistInfo";
-import SetListCard from "../../../entities/setlist/ui/SetListCard";
+import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import type { Setlist } from "../api/getSetlistInfo";
 import formatDate from "../../setlist/utils/formatDate";
 import EmptyConcertCardIcon from "../../../shared/assets/EmptyConcertCardIcon.svg";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
 interface SetlistTabPanelProps {
   setlist: Setlist[] | null;
-  concertId: number;
+  onOpenSetlist?: (setlist: Setlist) => void;
 }
 
-function SetlistTabPanel({ setlist, concertId }: SetlistTabPanelProps) {
-  const navigate = useNavigate();
+function SetlistTabPanel({ setlist, onOpenSetlist }: SetlistTabPanelProps) {
+  const readOnly = useConcertDetailReadOnly();
   const handleClick = () => {
     window.amplitude.track("click_report_setlist_section");
     window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
@@ -25,6 +24,7 @@ function SetlistTabPanel({ setlist, concertId }: SetlistTabPanelProps) {
         </p>
         <SmallReportBtn
           onClick={handleClick}
+          disabled={readOnly}
           className="border border-solid border-grayScaleBlack80"
           label="정보 제보"
         />
@@ -34,13 +34,11 @@ function SetlistTabPanel({ setlist, concertId }: SetlistTabPanelProps) {
         {setlist &&
           setlist.map((setlistItem) => (
             <div
-              className="cursor-pointer"
-              onClick={() => {
-                window.amplitude.track("click_setlist_cell");
-                navigate(
-                  `/setlist/${setlistItem.id}/${concertId}/${setlistItem.title}`
-                );
-              }}
+              key={setlistItem.id}
+              className={onOpenSetlist ? "cursor-pointer" : undefined}
+              onClick={
+                onOpenSetlist ? () => onOpenSetlist(setlistItem) : undefined
+              }
             >
               <div className="w-full aspect-[108/158] relative">
                 {setlistItem.imgUrl ? (

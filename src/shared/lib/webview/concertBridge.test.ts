@@ -1,0 +1,226 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  getConcertAppID,
+  parseConcertReady,
+  requestConcertComments,
+  requestConcertCommentAction,
+  onConcertCommentCreated,
+  selectConcertTab,
+  requestConcertReady,
+} from "./concertBridge";
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("concert WebView entry", () => {
+  it("does not fall back to browser login when the native channel is absent", async () => {
+    vi.stubGlobal("window", {});
+    await expect(requestConcertReady(102)).rejects.toThrow("NO_CONCERT_BRIDGE");
+  });
+
+  it("requests only ready and reads the reply from that invocation", async () => {
+    const data = {
+      concertId: 102,
+      initialTab: "setlist",
+      initialSection: null,
+    };
+    const postMessage = vi.fn().mockResolvedValue({ status: "success", data });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+    await expect(requestConcertReady(102)).resolves.toEqual(data);
+    expect(postMessage).toHaveBeenCalledWith({ action: "ready", payload: {} });
+  });
+
+  it("accepts only a safe ID on the app concert path", () => {
+    expect(getConcertAppID("/app/concert/102")).toBe(102);
+    for (const path of [
+      "/concert/102",
+      "/app/concert/0",
+      "/app/concert/1e2",
+      "/app/concert/9007199254740992",
+      "/app/concert/3/other",
+    ]) {
+      expect(getConcertAppID(path)).toBeNull();
+    }
+  });
+
+  it("uses the tab and section from the app only if its concert matches", () => {
+    const data = {
+      concertId: 102,
+      initialTab: "concertInfo",
+      initialSection: "merchandise",
+    };
+    expect(parseConcertReady({ status: "success", data }, 102)).toEqual(data);
+    expect(() => parseConcertReady({ status: "success", data }, 99)).toThrow(
+      "INVALID_READY",
+    );
+    expect(() =>
+      parseConcertReady(
+        { status: "success", data: { ...data, initialSection: "wrong" } },
+        102,
+      ),
+    ).toThrow("INVALID_READY");
+    expect(() => parseConcertReady({ status: "error" }, 102)).toThrow(
+      "INVALID_READY",
+    );
+  });
+});
+
+describe("concert WebView comment input events", () => {
+  it("notifies iOS whenever the selected concert tab changes", () => {
+    const postMessage = vi.fn();
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertEvents: { postMessage } } },
+    });
+    selectConcertTab("community");
+    selectConcertTab("setlist");
+    expect(postMessage).toHaveBeenNthCalledWith(1, {
+      action: "selectTab",
+      payload: { tab: "community" },
+    });
+    expect(postMessage).toHaveBeenNthCalledWith(2, {
+      action: "selectTab",
+      payload: { tab: "setlist" },
+    });
+  });
+
+  it("only accepts creation events for the current concert and cleans up its listener", () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const onCreated = vi.fn();
+    const unsubscribe = onConcertCommentCreated(102, onCreated);
+    const dispatch = (event: string, concertId: number) =>
+      target.dispatchEvent(
+        new CustomEvent("livith:concert", {
+          detail: { event, payload: { concertId } },
+        }),
+      );
+    dispatch("resume", 102);
+    dispatch("commentCreated", 103);
+    dispatch("commentCreated", 102);
+    unsubscribe();
+    dispatch("commentCreated", 102);
+    expect(onCreated).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("concert WebView comment actions", () => {
+  it("forwards only the concert and comment ID for each native action", async () => {
+    const postMessage = vi
+      .fn()
+      .mockResolvedValueOnce({ status: "cancelled" })
+      .mockResolvedValueOnce({ status: "success" });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    await expect(
+      requestConcertCommentAction("deleteComment", 102, 7),
+    ).resolves.toBe("cancelled");
+    await expect(
+      requestConcertCommentAction("reportComment", 102, 8),
+    ).resolves.toBe("success");
+    expect(postMessage).toHaveBeenNthCalledWith(1, {
+      action: "deleteComment",
+      payload: { concertId: 102, commentId: 7 },
+    });
+    expect(postMessage).toHaveBeenNthCalledWith(2, {
+      action: "reportComment",
+      payload: { concertId: 102, commentId: 8 },
+    });
+  });
+
+  it("distinguishes a native failure from an invalid bridge reply", async () => {
+    const postMessage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: "error",
+        error: { code: "SERVER_ERROR" },
+      })
+      .mockResolvedValueOnce({ status: "queued" });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    await expect(
+      requestConcertCommentAction("deleteComment", 102, 7),
+    ).resolves.toBe("error");
+    await expect(
+      requestConcertCommentAction("deleteComment", 102, 7),
+    ).rejects.toThrow("INVALID_COMMENT_ACTION_REPLY");
+  });
+});
+
+describe("concert WebView comments", () => {
+  const cursor = { id: 7, createdAt: "2026-12-02T14:12:11.012Z" };
+  const comment = {
+    id: 7,
+    nickname: "관객",
+    content: "공연이 기대돼요",
+    createdAt: cursor.createdAt,
+    isMine: true,
+  };
+
+  it("requests only the current concert page and preserves the native cursor", async () => {
+    const page = { data: [comment], cursor, totalCount: 16 };
+    const postMessage = vi
+      .fn()
+      .mockResolvedValue({ status: "success", data: page });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    await expect(requestConcertComments(102, null)).resolves.toEqual(page);
+    await expect(requestConcertComments(102, cursor)).resolves.toEqual(page);
+    expect(postMessage).toHaveBeenNthCalledWith(1, {
+      action: "getComments",
+      payload: { concertId: 102, cursor: null, size: 15 },
+    });
+    expect(postMessage).toHaveBeenNthCalledWith(2, {
+      action: "getComments",
+      payload: { concertId: 102, cursor, size: 15 },
+    });
+  });
+
+  it("rejects an invalid page instead of showing partial data", async () => {
+    const page = {
+      data: [{ ...comment, isMine: "true" }],
+      cursor,
+      totalCount: 16,
+    };
+    const postMessage = vi
+      .fn()
+      .mockResolvedValue({ status: "success", data: page });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    await expect(requestConcertComments(102, null)).rejects.toThrow(
+      "INVALID_COMMENTS",
+    );
+  });
+
+  it("keeps transport errors out of the comment list", async () => {
+    const postMessage = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: "error",
+        error: { code: "NETWORK_ERROR" },
+      })
+      .mockResolvedValueOnce({ status: "cancelled" });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    await expect(requestConcertComments(102, null)).rejects.toThrow(
+      "NETWORK_ERROR",
+    );
+    await expect(requestConcertComments(102, null)).rejects.toThrow(
+      "CANCELLED",
+    );
+    vi.stubGlobal("window", {});
+    await expect(requestConcertComments(102, null)).rejects.toThrow(
+      "NO_CONCERT_BRIDGE",
+    );
+  });
+});

@@ -1,3 +1,4 @@
+import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
 import InstagramIcon from "../../../shared/assets/InstagramIcon.svg";
 import TwitterIcon from "../../../shared/assets/TwitterIcon.svg";
 import { formatDebutDate } from "../utils/formatDebutDate";
@@ -28,6 +29,7 @@ function ArtistInfo({
   keywords,
   imgUrl,
 }: ArtistInfoProps) {
+  const readOnly = useConcertDetailReadOnly();
   const handleClick = () => {
     window.amplitude.track("click_report_artist_info");
     window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
@@ -45,6 +47,7 @@ function ArtistInfo({
 
           <SmallReportBtn
             onClick={handleClick}
+            disabled={readOnly}
             className="border border-solid border-grayScaleBlack80"
             label="정보 제보"
           />
@@ -76,7 +79,8 @@ function ArtistInfo({
                   <div className="flex shrink-0">
                     {instagramUrl && (
                       <a
-                        href={instagramUrl}
+                        href={readOnly ? undefined : instagramUrl}
+                        aria-disabled={readOnly || undefined}
                         target="_blank"
                         className="border-none cursor-pointer"
                       >
@@ -86,7 +90,8 @@ function ArtistInfo({
 
                     {twitterUrl && (
                       <a
-                        href={twitterUrl}
+                        href={readOnly ? undefined : twitterUrl}
+                        aria-disabled={readOnly || undefined}
                         target="_blank"
                         className="ml-10 border-none cursor-pointer"
                       >

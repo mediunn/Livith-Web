@@ -1,3 +1,4 @@
+import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
 import { Schedule } from "../api/getSchedule";
 import dayjs from "../../../shared/lib/dayjs";
 import {
@@ -13,6 +14,7 @@ type ScheduleInfoProps = {
 };
 
 function ScheduleInfo({ schedules, showReportButton }: ScheduleInfoProps) {
+  const readOnly = useConcertDetailReadOnly();
   const upcomingSchedules = schedules
     .filter((s) => dayjs(s.scheduledAt).isSameOrAfter(dayjs()))
     .sort((a, b) => dayjs(a.scheduledAt).unix() - dayjs(b.scheduledAt).unix());
@@ -40,6 +42,7 @@ function ScheduleInfo({ schedules, showReportButton }: ScheduleInfoProps) {
         {showReportButton && (
           <SmallReportBtn
             onClick={handleClick}
+            disabled={readOnly}
             className="border border-solid border-grayScaleBlack80"
             label="정보 제보"
           />
