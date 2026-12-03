@@ -159,25 +159,14 @@ function ConcertInfoTab({
       }
       comments={
         <div>
-          <div className="flex pt-24 px-16">
-            <p className="text-grayScaleWhite text-Body1-sm font-semibold font-NotoSansKR">
-              모든 댓글
-            </p>
-            <p className="pl-4 text-mainYellow30 text-Body1-sm font-semibold font-NotoSansKR">
-              {data?.totalCount ?? 0}
-            </p>
-          </div>
-          {data?.totalCount === 0 ? (
-            <EmptyConcertInfoTabPanel text={"첫 댓글을 달아보세요!"} />
-          ) : (
-            <CommentTabPanel
-              comments={data?.pages ?? []}
-              fetchNextPage={fetchNextPage}
-              hasNextPage={hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              myUserId={user?.id ?? 0}
-            />
-          )}
+          <CommentTabPanel
+            comments={data?.pages ?? []}
+            totalCount={data?.totalCount}
+            fetchNextPage={fetchNextPage}
+            hasNextPage={hasNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            myUserId={user?.id ?? 0}
+          />
 
           <CommentInputBar concertId={concertId} />
         </div>

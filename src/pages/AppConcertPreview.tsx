@@ -2,17 +2,23 @@ import { useEffect, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
+  useInfiniteQuery,
   useQuery,
 } from "@tanstack/react-query";
 import { getPublicConcert } from "../entities/concert/api/getPublicConcert";
 import ConcertDetailHeader from "../entities/concert/ui/ConcertDetailHeader";
 import {
   concertTabs,
+  onConcertCommentCreated,
+  requestConcertCommentAction,
+  requestConcertComments,
   requestConcertReady,
+  selectConcertTab,
   setConcertHeader,
   type ConcertTab,
   type ReadyState,
   type ConcertSection,
+  type ConcertCommentCursor,
 } from "../shared/lib/webview/concertBridge";
 import ArtistTabPanel from "../entities/concert/ui/ArtistTabPanel";
 import ConcertDetailSections, {
@@ -21,10 +27,13 @@ import ConcertDetailSections, {
 import ConcertDetailTabs from "../entities/concert/ui/ConcertDetailTabs";
 import { ConcertDetailReadOnly } from "../entities/concert/ui/ConcertDetailReadOnly";
 import EmptyConcertInfoTabPanel from "../entities/concert/ui/EmptyConcertInfoTabPanel";
+import ConcertCommentList from "../entities/concert/ui/ConcertCommentList";
+import CommentCard from "../features/concert/ui/CommentCard";
 import SetlistTabPanel from "../entities/concert/ui/SetlistTabPanel";
 import { ConcertStatus } from "../entities/concert/types";
 import AlarmIcon from "../shared/assets/AlarmIcon.svg";
 import ConcertMoreBtn from "../shared/ui/ConcertMoreButton/ConcertMoreButton";
+import SmallReportBtn from "../shared/ui/SmallReportButton/SmallReportButton";
 import {
   getConcertDisplayTitle,
   getConcertDisplayVenue,
@@ -34,6 +43,8 @@ import { formatDateRange } from "../shared/utils/formatDateRange";
 const queries = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
+const concertCommentsQueryKey = (concertId: number) =>
+  ["appConcertComments", concertId] as const;
 const focusTargets: Record<
   ConcertSection,
   ConcertDetailSectionsProps["focusTarget"]
@@ -43,10 +54,16 @@ const focusTargets: Record<
   merchandise: "md",
 };
 
-function Retry({ retry }: { retry: () => void }) {
+function Retry({
+  retry,
+  message = "공연 정보를 불러오지 못했어요.",
+}: {
+  retry: () => void;
+  message?: string;
+}) {
   return (
     <div role="alert" className="p-20">
-      공연 정보를 불러오지 못했어요.{" "}
+      {message}{" "}
       <button type="button" onClick={retry}>
         다시 시도
       </button>
@@ -60,6 +77,8 @@ function AppConcertBody({ ready }: { ready: ReadyState }) {
   const [pendingSection, setPendingSection] = useState<ConcertSection | null>(
     ready.initialSection,
   );
+  const [commentActionPending, setCommentActionPending] = useState(false);
+  const [commentActionError, setCommentActionError] = useState(false);
   const concert = useQuery({
     queryKey: ["appConcert", id],
     queryFn: ({ signal }) => getPublicConcert(id, "", signal),
@@ -89,10 +108,57 @@ function AppConcertBody({ ready }: { ready: ReadyState }) {
     enabled: !!concert.data && tab === "setlist",
     queryFn: ({ signal }) => getPublicConcert(id, "setlists", signal),
   });
+  const commentQueryKey = concertCommentsQueryKey(id);
+  const comments = useInfiniteQuery({
+    queryKey: commentQueryKey,
+    enabled: !!concert.data && tab === "community",
+    initialPageParam: null as ConcertCommentCursor | null,
+    queryFn: ({ pageParam }) => requestConcertComments(id, pageParam),
+    getNextPageParam: (lastPage, _pages, _lastCursor, previousCursors) => {
+      const cursor = lastPage.cursor;
+      if (
+        cursor &&
+        !previousCursors.some(
+          (previous) =>
+            previous?.id === cursor.id &&
+            previous.createdAt === cursor.createdAt,
+        )
+      ) {
+        return cursor;
+      }
+    },
+  });
+  const loadMoreComments = () =>
+    void comments.fetchNextPage({ cancelRefetch: false });
+  const commentActionsDisabled = comments.isFetching || commentActionPending;
+
+  async function changeComment(commentId: number, isMine: boolean) {
+    if (commentActionsDisabled) return;
+    setCommentActionError(false);
+    setCommentActionPending(true);
+
+    try {
+      const action = isMine ? "deleteComment" : "reportComment";
+      if (
+        (await requestConcertCommentAction(action, id, commentId)) === "success"
+      ) {
+        await queries.invalidateQueries({ queryKey: commentQueryKey });
+      }
+    } catch {
+      setCommentActionError(true);
+    } finally {
+      setCommentActionPending(false);
+    }
+  }
+
+  const commentCount = comments.data?.pages[0]?.totalCount;
   const title = concert.data ? getConcertDisplayTitle(concert.data) : "";
   useEffect(() => {
     if (title) setConcertHeader(title);
   }, [title]);
+  useEffect(() => {
+    if (concert.data && !concert.isError) selectConcertTab(tab);
+  }, [concert.data, concert.isError, tab]);
   if (concert.isError) return <Retry retry={() => void concert.refetch()} />;
   if (!concert.data)
     return (
@@ -143,6 +209,7 @@ function AppConcertBody({ ready }: { ready: ReadyState }) {
       <ConcertDetailTabs
         value={String(concertTabs.indexOf(tab) + 1)}
         stickyTop={0}
+        commentCount={commentCount}
         onChange={(_, value) => {
           const selectedTab = concertTabs[Number(value) - 1];
           if (!selectedTab) return;
@@ -210,7 +277,64 @@ function AppConcertBody({ ready }: { ready: ReadyState }) {
           )
         }
         comments={
-          <EmptyConcertInfoTabPanel text="앱에서 댓글을 불러오는 기능을 연결 중이에요." />
+          comments.isError && !comments.data ? (
+            <Retry
+              message="댓글을 불러오지 못했어요."
+              retry={() => void comments.refetch()}
+            />
+          ) : comments.isPending ? (
+            <p role="status" className="p-20">
+              댓글을 불러오는 중이에요.
+            </p>
+          ) : (
+            <>
+              <ConcertCommentList
+                totalCount={commentCount}
+                comments={
+                  comments.data?.pages.flatMap((page) => page.data) ?? []
+                }
+                emptyText="아직 댓글이 없어요."
+                hasNextPage={comments.hasNextPage}
+                onLoadMore={
+                  commentActionsDisabled || comments.isFetchNextPageError
+                    ? undefined
+                    : loadMoreComments
+                }
+                renderComment={(comment) => (
+                  <CommentCard
+                    nickname={comment.nickname}
+                    content={comment.content}
+                    action={
+                      <SmallReportBtn
+                        variant={comment.isMine ? "my" : "not"}
+                        label={comment.isMine ? "삭제" : "신고"}
+                        disabled={commentActionsDisabled}
+                        onClick={() =>
+                          void changeComment(comment.id, comment.isMine)
+                        }
+                      />
+                    }
+                  />
+                )}
+              />
+              {commentActionError && (
+                <p role="alert" className="p-20 text-grayScaleWhite">
+                  앱에 댓글 요청을 전달하지 못했어요.
+                </p>
+              )}
+              {comments.isFetchingNextPage && (
+                <p role="status" className="p-20">
+                  댓글을 더 불러오는 중이에요.
+                </p>
+              )}
+              {comments.isFetchNextPageError && (
+                <Retry
+                  message="다음 댓글을 불러오지 못했어요."
+                  retry={loadMoreComments}
+                />
+              )}
+            </>
+          )
         }
       />
     </article>
@@ -223,6 +347,17 @@ export function AppConcertPreview({ id }: { id: number }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
+    const queryKey = concertCommentsQueryKey(id);
+    async function refreshComments() {
+      if (queries.isFetching({ queryKey })) {
+        await queries.refetchQueries({ queryKey }, { cancelRefetch: false });
+      }
+      if (active) await queries.invalidateQueries({ queryKey });
+    }
+    const stopListening = onConcertCommentCreated(
+      id,
+      () => void refreshComments(),
+    );
     // Only the local, in-process handshake is timed here, not network API calls.
     const timeout = window.setTimeout(() => {
       active = false;
@@ -241,6 +376,7 @@ export function AppConcertPreview({ id }: { id: number }) {
     return () => {
       active = false;
       window.clearTimeout(timeout);
+      stopListening();
     };
   }, [id, attempt]);
   if (failed)

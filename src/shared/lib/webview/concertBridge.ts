@@ -1,13 +1,37 @@
-export const concertTabs = ["artistDetail", "concertInfo", "setlist", "community"] as const;
+export const concertTabs = [
+  "artistDetail",
+  "concertInfo",
+  "setlist",
+  "community",
+] as const;
 export type ConcertTab = (typeof concertTabs)[number];
 const sections = ["schedule", "concertInfo", "merchandise"] as const;
 export type ConcertSection = (typeof sections)[number];
-export type ReadyState = { concertId: number; initialTab: ConcertTab; initialSection: ConcertSection | null };
+export type ReadyState = {
+  concertId: number;
+  initialTab: ConcertTab;
+  initialSection: ConcertSection | null;
+};
+
+export type ConcertCommentCursor = { createdAt: string; id: number };
+type ConcertComment = ConcertCommentCursor & {
+  nickname: string;
+  content: string;
+  isMine: boolean;
+};
+type ConcertCommentPage = {
+  data: ConcertComment[];
+  cursor: ConcertCommentCursor | null;
+  totalCount: number;
+};
 
 type Handler = { postMessage: (message: unknown) => unknown };
 function getHandlers() {
-  return (window as unknown as { webkit?: { messageHandlers?: Record<string, Handler> } })
-    .webkit?.messageHandlers;
+  return (
+    window as unknown as {
+      webkit?: { messageHandlers?: Record<string, Handler> };
+    }
+  ).webkit?.messageHandlers;
 }
 
 export function getConcertAppID(pathname: string): number | null {
@@ -18,23 +42,161 @@ export function getConcertAppID(pathname: string): number | null {
 
 export function parseConcertReady(reply: unknown, id: number): ReadyState {
   if (!reply || typeof reply !== "object") throw new Error("INVALID_READY");
-  const { status, data } = reply as { status?: unknown; data?: Partial<ReadyState> | null };
-  if (status !== "success" || !data || data.concertId !== id ||
-      !data.initialTab || !concertTabs.includes(data.initialTab) ||
-      !(data.initialSection === null || (data.initialSection && sections.includes(data.initialSection)))) {
+  const { status, data } = reply as {
+    status?: unknown;
+    data?: Partial<ReadyState> | null;
+  };
+  if (
+    status !== "success" ||
+    !data ||
+    data.concertId !== id ||
+    !data.initialTab ||
+    !concertTabs.includes(data.initialTab) ||
+    !(
+      data.initialSection === null ||
+      (data.initialSection && sections.includes(data.initialSection))
+    )
+  ) {
     throw new Error("INVALID_READY");
   }
-  return { concertId: id, initialTab: data.initialTab, initialSection: data.initialSection };
+  return {
+    concertId: id,
+    initialTab: data.initialTab,
+    initialSection: data.initialSection,
+  };
 }
 
 export async function requestConcertReady(id: number): Promise<ReadyState> {
   const bridge = getHandlers()?.concertBridge;
   if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
-  return parseConcertReady(await bridge.postMessage({ action: "ready", payload: {} }), id);
+  return parseConcertReady(
+    await bridge.postMessage({ action: "ready", payload: {} }),
+    id,
+  );
+}
+
+function isCommentCursor(value: unknown): value is ConcertCommentCursor {
+  if (!value || typeof value !== "object") return false;
+  const { id, createdAt } = value as Partial<ConcertCommentCursor>;
+  return (
+    typeof id === "number" &&
+    Number.isSafeInteger(id) &&
+    id > 0 &&
+    typeof createdAt === "string" &&
+    createdAt.length > 0 &&
+    createdAt.length <= 64
+  );
+}
+
+function isConcertComment(value: unknown): value is ConcertComment {
+  if (!isCommentCursor(value)) return false;
+  const { nickname, content, isMine } = value as Partial<ConcertComment>;
+  return (
+    typeof nickname === "string" &&
+    typeof content === "string" &&
+    typeof isMine === "boolean"
+  );
+}
+
+export async function requestConcertComments(
+  concertId: number,
+  cursor: ConcertCommentCursor | null,
+): Promise<ConcertCommentPage> {
+  const bridge = getHandlers()?.concertBridge;
+  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+
+  const reply: unknown = await bridge.postMessage({
+    action: "getComments",
+    payload: { concertId, cursor, size: 15 },
+  });
+  if (!reply || typeof reply !== "object") throw new Error("INVALID_COMMENTS");
+
+  const { status, data, error } = reply as {
+    status?: unknown;
+    data?: Partial<ConcertCommentPage>;
+    error?: { code?: unknown };
+  };
+  if (status === "cancelled") throw new Error("CANCELLED");
+  if (status === "error") {
+    throw new Error(
+      typeof error?.code === "string" ? error.code : "UNKNOWN_ERROR",
+    );
+  }
+  if (status !== "success" || !data) throw new Error("INVALID_COMMENTS");
+
+  const { data: comments, cursor: nextCursor, totalCount } = data;
+  if (
+    !Array.isArray(comments) ||
+    !comments.every(isConcertComment) ||
+    !(nextCursor === null || isCommentCursor(nextCursor)) ||
+    typeof totalCount !== "number" ||
+    !Number.isSafeInteger(totalCount) ||
+    totalCount < 0
+  ) {
+    throw new Error("INVALID_COMMENTS");
+  }
+  return { data: comments, cursor: nextCursor, totalCount };
+}
+
+export type ConcertCommentAction = "deleteComment" | "reportComment";
+
+export async function requestConcertCommentAction(
+  action: ConcertCommentAction,
+  concertId: number,
+  commentId: number,
+): Promise<"success" | "cancelled" | "error"> {
+  const bridge = getHandlers()?.concertBridge;
+  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+
+  const reply: unknown = await bridge.postMessage({
+    action,
+    payload: { concertId, commentId },
+  });
+  if (reply && typeof reply === "object" && "status" in reply) {
+    if (
+      reply.status === "success" ||
+      reply.status === "cancelled" ||
+      reply.status === "error"
+    ) {
+      return reply.status;
+    }
+  }
+  throw new Error("INVALID_COMMENT_ACTION_REPLY");
+}
+
+export function selectConcertTab(tab: ConcertTab): void {
+  getHandlers()?.concertEvents?.postMessage({
+    action: "selectTab",
+    payload: { tab },
+  });
+}
+
+export function onConcertCommentCreated(
+  concertId: number,
+  onCreated: () => void,
+): () => void {
+  const listener = (event: Event) => {
+    if (!(event instanceof CustomEvent)) return;
+    const detail = event.detail as {
+      event?: unknown;
+      payload?: { concertId?: unknown };
+    } | null;
+    if (
+      detail?.event === "commentCreated" &&
+      detail.payload?.concertId === concertId
+    ) {
+      onCreated();
+    }
+  };
+  window.addEventListener("livith:concert", listener);
+  return () => window.removeEventListener("livith:concert", listener);
 }
 
 export function setConcertHeader(title: string): void {
   if (title.trim() && title.length <= 500) {
-    getHandlers()?.concertEvents?.postMessage({ action: "setHeader", payload: { title } });
+    getHandlers()?.concertEvents?.postMessage({
+      action: "setHeader",
+      payload: { title },
+    });
   }
 }
