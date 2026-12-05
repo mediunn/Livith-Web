@@ -11,6 +11,7 @@ import ConcertDetailHeader from "../entities/concert/ui/ConcertDetailHeader";
 import {
   concertTabs,
   onConcertCommentCreated,
+  openConcertSetlist,
   requestConcertCommentAction,
   requestConcertComments,
   requestConcertInterest,
@@ -334,7 +335,10 @@ function AppConcertBody({
               셋리스트를 불러오는 중이에요.
             </p>
           ) : setlists.data?.length ? (
-            <SetlistTabPanel setlist={setlists.data} />
+            <SetlistTabPanel
+              setlist={setlists.data}
+              onOpenSetlist={(setlist) => openConcertSetlist(id, setlist.id)}
+            />
           ) : (
             <EmptyConcertInfoTabPanel text="셋리스트가 없어요" />
           )
