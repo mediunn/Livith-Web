@@ -4,12 +4,51 @@ import {
   parseConcertReady,
   requestConcertComments,
   requestConcertCommentAction,
+  requestConcertInterest,
   onConcertCommentCreated,
   selectConcertTab,
   requestConcertReady,
 } from "./concertBridge";
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("concert WebView interest", () => {
+  it("forwards only the concert ID for each action and uses the native result", async () => {
+    const postMessage = vi
+      .fn()
+      .mockResolvedValueOnce({ status: "success", data: { isInterested: false } })
+      .mockResolvedValueOnce({ status: "success", data: { isInterested: true } })
+      .mockResolvedValueOnce({ status: "success", data: { isInterested: false } });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    await expect(requestConcertInterest("getInterest", 102)).resolves.toBe(false);
+    await expect(requestConcertInterest("addInterest", 102)).resolves.toBe(true);
+    await expect(requestConcertInterest("removeInterest", 102)).resolves.toBe(false);
+    expect(postMessage.mock.calls).toEqual([
+      [{ action: "getInterest", payload: { concertId: 102 } }],
+      [{ action: "addInterest", payload: { concertId: 102 } }],
+      [{ action: "removeInterest", payload: { concertId: 102 } }],
+    ]);
+  });
+
+  it("does not treat errors or non-boolean replies as a change of interest", async () => {
+    const postMessage = vi
+      .fn()
+      .mockResolvedValueOnce({ status: "error" })
+      .mockResolvedValueOnce({ status: "success", data: { isInterested: "false" } });
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+    await expect(requestConcertInterest("getInterest", 102)).rejects.toThrow(
+      "CONCERT_INTEREST_FAILED",
+    );
+    await expect(requestConcertInterest("removeInterest", 102)).rejects.toThrow(
+      "CONCERT_INTEREST_FAILED",
+    );
+  });
+});
 
 describe("concert WebView entry", () => {
   it("does not fall back to browser login when the native channel is absent", async () => {
