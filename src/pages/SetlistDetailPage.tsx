@@ -16,6 +16,11 @@ function SetlistDetailPage() {
   const location = useLocation();
   const isAppEntry = location.pathname.startsWith("/app/setlist/");
   const isAppWebView = isSetlistWebView();
+  const showsNativeHeader =
+    isAppEntry &&
+    isAppWebView &&
+    typeof window.webkit?.messageHandlers?.setlistNativeHeader?.postMessage ===
+      "function";
   const { data: setlist } = useSetlistDetail({
     concertId: Number(concertId),
     setlistId: Number(setlistId),
@@ -78,7 +83,7 @@ function SetlistDetailPage() {
 
   return (
     <div className="select-none">
-      {!hasNativeHeader && <ListHeader
+      {!showsNativeHeader && !hasNativeHeader && <ListHeader
         title={setlistTitle || setlist?.title}
         onBackClick={
           isAppEntry && isAppWebView
