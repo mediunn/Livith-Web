@@ -109,9 +109,8 @@ function AppConcertBody({
     queryFn: ({ signal }) => getPublicConcert(id, "", signal),
   });
   const showInterest =
-    !!concert.data &&
-    concert.data.status !== ConcertStatus.CANCELED &&
-    concert.data.status !== ConcertStatus.COMPLETED;
+    concert.data?.status === ConcertStatus.ONGOING ||
+    concert.data?.status === ConcertStatus.UPCOMING;
   const interestQueryKey = ["appConcertInterest", id] as const;
   const interest = useQuery({
     queryKey: interestQueryKey,
