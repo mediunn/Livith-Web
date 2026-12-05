@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { reportConcertInfo } from "../../../entities/concert/ui/ConcertDetailReadOnly";
 import {
   getConcertAppID,
   parseConcertReady,
@@ -11,10 +12,46 @@ import {
   openConcertExternal,
   onConcertInterestChanged,
   selectConcertTab,
+  trackConcertClick,
   requestConcertReady,
 } from "./concertBridge";
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("concert click analytics", () => {
+  it("sends each app click to iOS without recording it in the browser", () => {
+    const postMessage = vi.fn();
+    const track = vi.fn();
+    vi.stubGlobal("window", {
+      amplitude: { track },
+      webkit: { messageHandlers: { concertEvents: { postMessage } } },
+    });
+
+    trackConcertClick("click_artist_detail_segment");
+    reportConcertInfo(true, "click_report_artist_info");
+
+    expect(postMessage.mock.calls).toEqual([
+      [{ action: "track", payload: { name: "click_artist_detail_segment" } }],
+      [{ action: "track", payload: { name: "click_report_artist_info" } }],
+      [{
+        action: "openExternal",
+        payload: { kind: "report", url: "https://forms.gle/aMj5C4LhDcMzueWz5" },
+      }],
+    ]);
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("preserves browser report analytics and navigation", () => {
+    const track = vi.fn();
+    const location = { href: "" };
+    vi.stubGlobal("window", { amplitude: { track }, location });
+
+    reportConcertInfo(false, "click_report_schedule");
+
+    expect(track).toHaveBeenCalledExactlyOnceWith("click_report_schedule");
+    expect(location.href).toBe("https://forms.gle/aMj5C4LhDcMzueWz5");
+  });
+});
 
 it("keeps MD route IDs separate and sends MD and external navigation to iOS", () => {
   const postMessage = vi.fn();

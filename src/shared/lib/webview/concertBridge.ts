@@ -5,6 +5,17 @@ export const concertTabs = [
   "community",
 ] as const;
 export type ConcertTab = (typeof concertTabs)[number];
+export type ConcertClickEvent =
+  | "click_interest_concert_detail"
+  | "click_artist_detail_segment"
+  | "click_concert_detail_segment"
+  | "click_setlist_segment_detail"
+  | "click_report_artist_info"
+  | "click_report_fan_tips"
+  | "click_report_concert_info"
+  | "click_report_schedule"
+  | "click_report_setlist_section"
+  | "click_setlist_cell";
 const sections = ["schedule", "concertInfo", "merchandise"] as const;
 export type ConcertSection = (typeof sections)[number];
 export type ReadyState = {
@@ -190,6 +201,17 @@ export function selectConcertTab(tab: ConcertTab): void {
     action: "selectTab",
     payload: { tab },
   });
+}
+
+export function trackConcertClick(name: ConcertClickEvent): void {
+  try {
+    getHandlers()?.concertEvents?.postMessage({
+      action: "track",
+      payload: { name },
+    });
+  } catch {
+    // Tracking must not interrupt the action that the user selected.
+  }
 }
 
 export function openConcertSetlist(concertId: number, setlistId: number): void {
