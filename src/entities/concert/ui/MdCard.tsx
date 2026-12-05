@@ -6,13 +6,14 @@ type MdCardProps = {
   price: string;
   imgUrl: string;
   ticketUrl: string;
+  onTicketClick?: () => void;
 };
 
-function MdCard({ name, price, imgUrl, ticketUrl }: MdCardProps) {
+function MdCard({ name, price, imgUrl, ticketUrl, onTicketClick }: MdCardProps) {
   const handleClick = () => {
-    if (ticketUrl) {
-      window.open(ticketUrl, "_blank");
-    }
+    if (!ticketUrl) return;
+    if (onTicketClick) onTicketClick();
+    else window.open(ticketUrl, "_blank");
   };
 
   return (

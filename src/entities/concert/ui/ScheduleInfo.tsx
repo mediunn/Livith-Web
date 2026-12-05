@@ -1,4 +1,4 @@
-import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import { reportConcertInfo, useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
 import { Schedule } from "../api/getSchedule";
 import dayjs from "../../../shared/lib/dayjs";
 import {
@@ -26,8 +26,7 @@ function ScheduleInfo({ schedules, showReportButton }: ScheduleInfoProps) {
   const sortedSchedules = [...upcomingSchedules, ...pastSchedules];
 
   const handleClick = () => {
-    window.amplitude.track("click_report_schedule");
-    window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
+    reportConcertInfo(readOnly, "click_report_schedule");
   };
 
   return (
@@ -42,7 +41,6 @@ function ScheduleInfo({ schedules, showReportButton }: ScheduleInfoProps) {
         {showReportButton && (
           <SmallReportBtn
             onClick={handleClick}
-            disabled={readOnly}
             className="border border-solid border-grayScaleBlack80"
             label="정보 제보"
           />
