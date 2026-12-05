@@ -21,6 +21,7 @@ import {
   requestConcertReady,
   selectConcertTab,
   setConcertHeader,
+  trackConcertClick,
   type ConcertTab,
   type ReadyState,
   type ConcertSection,
@@ -261,6 +262,7 @@ function AppConcertBody({
             top={0}
             disabled={interest.isFetching || changeInterest.isPending}
             onClick={() => {
+              trackConcertClick("click_interest_concert_detail");
               if (interest.data === undefined) {
                 void interest.refetch();
                 return;
@@ -274,6 +276,9 @@ function AppConcertBody({
         value={String(concertTabs.indexOf(tab) + 1)}
         stickyTop={0}
         commentCount={commentCount}
+        onArtistTabClick={() => trackConcertClick("click_artist_detail_segment")}
+        onDetailTabClick={() => trackConcertClick("click_concert_detail_segment")}
+        onSetlistTabClick={() => trackConcertClick("click_setlist_segment_detail")}
         onChange={(_, value) => {
           const selectedTab = concertTabs[Number(value) - 1];
           if (!selectedTab) return;
@@ -351,7 +356,10 @@ function AppConcertBody({
           ) : setlists.data?.length ? (
             <SetlistTabPanel
               setlist={setlists.data}
-              onOpenSetlist={(setlist) => openConcertSetlist(id, setlist.id)}
+              onOpenSetlist={(setlist) => {
+                trackConcertClick("click_setlist_cell");
+                openConcertSetlist(id, setlist.id);
+              }}
             />
           ) : (
             <EmptyConcertInfoTabPanel text="셋리스트가 없어요" />
