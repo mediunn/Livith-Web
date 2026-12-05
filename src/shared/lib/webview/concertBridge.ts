@@ -45,14 +45,22 @@ function getHandlers() {
   ).webkit?.messageHandlers;
 }
 
-export function getConcertAppID(
+function requireConcertBridge() {
+  const bridge = getHandlers()?.concertBridge;
+  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+  return bridge;
+}
+
+export type ConcertAppPage = "concert" | "md";
+
+export function parseConcertAppPath(
   pathname: string,
-  page: "concert" | "md" = "concert",
-): number | null {
+): { page: ConcertAppPage; concertId: number } | null {
   const match = /^\/app\/(concert|md)\/([1-9]\d*)\/?$/.exec(pathname);
-  if (match?.[1] !== page) return null;
-  const id = Number(match[2]);
-  return Number.isSafeInteger(id) && id > 0 ? id : null;
+  if (!match) return null;
+  const concertId = Number(match[2]);
+  if (!Number.isSafeInteger(concertId)) return null;
+  return { page: match[1] === "md" ? "md" : "concert", concertId };
 }
 
 export function parseConcertReady(reply: unknown, id: number): ReadyState {
@@ -82,8 +90,7 @@ export function parseConcertReady(reply: unknown, id: number): ReadyState {
 }
 
 export async function requestConcertReady(id: number): Promise<ReadyState> {
-  const bridge = getHandlers()?.concertBridge;
-  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+  const bridge = requireConcertBridge();
   return parseConcertReady(
     await bridge.postMessage({ action: "ready", payload: {} }),
     id,
@@ -117,8 +124,7 @@ export async function requestConcertComments(
   concertId: number,
   cursor: ConcertCommentCursor | null,
 ): Promise<ConcertCommentPage> {
-  const bridge = getHandlers()?.concertBridge;
-  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+  const bridge = requireConcertBridge();
 
   const reply: unknown = await bridge.postMessage({
     action: "getComments",
@@ -160,8 +166,7 @@ export async function requestConcertCommentAction(
   concertId: number,
   commentId: number,
 ): Promise<"success" | "cancelled" | "error"> {
-  const bridge = getHandlers()?.concertBridge;
-  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+  const bridge = requireConcertBridge();
 
   const reply: unknown = await bridge.postMessage({
     action,
@@ -183,8 +188,7 @@ export async function requestConcertInterest(
   action: "getInterest" | "addInterest" | "removeInterest",
   concertId: number,
 ): Promise<boolean> {
-  const bridge = getHandlers()?.concertBridge;
-  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+  const bridge = requireConcertBridge();
 
   const reply = (await bridge.postMessage({
     action,

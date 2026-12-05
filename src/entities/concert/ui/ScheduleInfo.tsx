@@ -1,4 +1,4 @@
-import { reportConcertInfo, useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import { Schedule } from "../api/getSchedule";
 import dayjs from "../../../shared/lib/dayjs";
 import {
@@ -14,7 +14,7 @@ type ScheduleInfoProps = {
 };
 
 function ScheduleInfo({ schedules, showReportButton }: ScheduleInfoProps) {
-  const readOnly = useConcertDetailReadOnly();
+  const isAppWebView = useIsConcertDetailWebView();
   const upcomingSchedules = schedules
     .filter((s) => dayjs(s.scheduledAt).isSameOrAfter(dayjs()))
     .sort((a, b) => dayjs(a.scheduledAt).unix() - dayjs(b.scheduledAt).unix());
@@ -26,7 +26,7 @@ function ScheduleInfo({ schedules, showReportButton }: ScheduleInfoProps) {
   const sortedSchedules = [...upcomingSchedules, ...pastSchedules];
 
   const handleClick = () => {
-    reportConcertInfo(readOnly, "click_report_schedule");
+    reportConcertInfo(isAppWebView, "click_report_schedule");
   };
 
   return (

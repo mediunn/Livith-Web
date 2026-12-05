@@ -5,15 +5,15 @@ import {
   type ConcertClickEvent,
 } from "../../../shared/lib/webview/concertBridge";
 
-export const ConcertDetailReadOnly = createContext(false);
+export const ConcertDetailWebViewContext = createContext(false);
 export const concertReportUrl = "https://forms.gle/aMj5C4LhDcMzueWz5";
 
-export function useConcertDetailReadOnly() {
-  return useContext(ConcertDetailReadOnly);
+export function useIsConcertDetailWebView() {
+  return useContext(ConcertDetailWebViewContext);
 }
 
-export function reportConcertInfo(inApp: boolean, analyticsEvent: ConcertClickEvent) {
-  if (inApp) {
+export function reportConcertInfo(isAppWebView: boolean, analyticsEvent: ConcertClickEvent) {
+  if (isAppWebView) {
     trackConcertClick(analyticsEvent);
     openConcertExternal({ kind: "report", url: concertReportUrl });
     return;

@@ -1,4 +1,4 @@
-import { reportConcertInfo, useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import FanCultureSwiper from "./FanCultureSwiper";
 import { ConcertCulture } from "../api/getConcertCulture";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
@@ -9,9 +9,9 @@ interface FanCultureInfoProps {
 }
 
 function FanCultureInfo({ concertCulture, cultureCount }: FanCultureInfoProps) {
-  const readOnly = useConcertDetailReadOnly();
+  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    reportConcertInfo(readOnly, "click_report_fan_tips");
+    reportConcertInfo(isAppWebView, "click_report_fan_tips");
   };
   return (
     <>

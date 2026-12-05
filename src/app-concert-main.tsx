@@ -2,13 +2,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./app/fonts.css";
 import "./app/index.css";
-import { AppConcertPreview } from "./pages/AppConcertPreview";
-import { getConcertAppID } from "./shared/lib/webview/concertBridge";
+import { ConcertWebViewPage } from "./pages/ConcertWebViewPage";
+import { parseConcertAppPath } from "./shared/lib/webview/concertBridge";
 
-const isMd = window.location.pathname.startsWith("/app/md/");
-const id = getConcertAppID(window.location.pathname, isMd ? "md" : "concert");
+const route = parseConcertAppPath(window.location.pathname);
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {id === null ? <p role="alert">유효하지 않은 공연 주소예요.</p> : <AppConcertPreview id={id} isMd={isMd} />}
+    {route ? (
+      <ConcertWebViewPage id={route.concertId} page={route.page} />
+    ) : (
+      <p role="alert">유효하지 않은 공연 주소예요.</p>
+    )}
   </StrictMode>,
 );

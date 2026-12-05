@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { reportConcertInfo } from "../../../entities/concert/ui/ConcertDetailReadOnly";
+import { reportConcertInfo } from "../../../entities/concert/ui/ConcertDetailWebViewContext";
 import {
-  getConcertAppID,
+  parseConcertAppPath,
   parseConcertReady,
   requestConcertComments,
   requestConcertCommentAction,
@@ -53,15 +53,11 @@ describe("concert click analytics", () => {
   });
 });
 
-it("keeps MD route IDs separate and sends MD and external navigation to iOS", () => {
+it("sends MD and external navigation to iOS", () => {
   const postMessage = vi.fn();
   vi.stubGlobal("window", {
     webkit: { messageHandlers: { concertEvents: { postMessage } } },
   });
-  expect(getConcertAppID("/app/md/102", "md")).toBe(102);
-  expect(getConcertAppID("/app/md/102")).toBeNull();
-  expect(getConcertAppID("/app/md/102/extra", "md")).toBeNull();
-
   openConcertMd(102);
   openConcertExternal({ kind: "instagram", url: "https://www.instagram.com/band/" });
   openConcertExternal({ kind: "ticket", url: "https://example.com", canSetInterest: false });
@@ -170,16 +166,18 @@ describe("concert WebView entry", () => {
     expect(postMessage).toHaveBeenCalledWith({ action: "ready", payload: {} });
   });
 
-  it("accepts only a safe ID on the app concert path", () => {
-    expect(getConcertAppID("/app/concert/102")).toBe(102);
+  it("returns the page and safe concert ID for app concert and MD paths", () => {
+    expect(parseConcertAppPath("/app/concert/102")).toEqual({ page: "concert", concertId: 102 });
+    expect(parseConcertAppPath("/app/md/102/")).toEqual({ page: "md", concertId: 102 });
     for (const path of [
       "/concert/102",
       "/app/concert/0",
       "/app/concert/1e2",
       "/app/concert/9007199254740992",
       "/app/concert/3/other",
+      "/app/md/102/extra",
     ]) {
-      expect(getConcertAppID(path)).toBeNull();
+      expect(parseConcertAppPath(path)).toBeNull();
     }
   });
 
