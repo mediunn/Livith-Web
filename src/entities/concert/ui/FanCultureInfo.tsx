@@ -1,3 +1,4 @@
+import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import FanCultureSwiper from "./FanCultureSwiper";
 import { ConcertCulture } from "../api/getConcertCulture";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
@@ -8,9 +9,9 @@ interface FanCultureInfoProps {
 }
 
 function FanCultureInfo({ concertCulture, cultureCount }: FanCultureInfoProps) {
+  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    window.amplitude.track("click_report_fan_tips");
-    window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
+    reportConcertInfo(isAppWebView, "click_report_fan_tips");
   };
   return (
     <>

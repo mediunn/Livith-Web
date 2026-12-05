@@ -11,11 +11,13 @@ import { ConcertRequired } from "../entities/concert/api/getConcertRequiredInfo"
 type ConcertInfoCarouselProps = {
   concertRequiredInfo: ConcertRequired[];
   ticketUrl: string;
+  onTicketClick?: () => void;
 };
 
 function ConcertInfoCarousel({
   concertRequiredInfo,
   ticketUrl,
+  onTicketClick,
 }: ConcertInfoCarouselProps) {
   // pc일 경우 마우스 hover시 캐러셀 전환 버튼 나타나도록
   const [isHovered, setIsHovered] = useState(false);
@@ -76,6 +78,7 @@ function ConcertInfoCarousel({
             content={slide.content}
             imageUrl={slide.imgUrl}
             ticketUrl={ticketUrl}
+            onTicketClick={onTicketClick}
           />
         ))}
       </Slider>

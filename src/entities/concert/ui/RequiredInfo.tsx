@@ -1,3 +1,4 @@
+import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
 import ConcertInfoCarousel from "../../../widgets/ConcertInfoCarousel";
 import { ConcertRequired } from "../api/getConcertRequiredInfo";
@@ -5,12 +6,17 @@ import { ConcertRequired } from "../api/getConcertRequiredInfo";
 type RequiredInfoProps = {
   concertRequiredInfo: ConcertRequired[];
   ticketUrl: string;
+  onTicketClick?: () => void;
 };
 
-function RequiredInfo({ concertRequiredInfo, ticketUrl }: RequiredInfoProps) {
+function RequiredInfo({
+  concertRequiredInfo,
+  ticketUrl,
+  onTicketClick,
+}: RequiredInfoProps) {
+  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    window.amplitude.track("click_report_concert_info");
-    window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
+    reportConcertInfo(isAppWebView, "click_report_concert_info");
   };
 
   return (
@@ -32,7 +38,8 @@ function RequiredInfo({ concertRequiredInfo, ticketUrl }: RequiredInfoProps) {
         {concertRequiredInfo && (
           <ConcertInfoCarousel
             concertRequiredInfo={concertRequiredInfo}
-            ticketUrl={ticketUrl}
+            ticketUrl={isAppWebView && !onTicketClick ? "" : ticketUrl}
+            onTicketClick={onTicketClick}
           />
         )}
       </div>

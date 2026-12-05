@@ -1,16 +1,10 @@
-import EmptyConcertImageIcon from "../../../shared/assets/EmptyConcertImageIcon.svg";
-import ConcertDateIcon from "../../../shared/assets/ConcertDateIcon.svg";
-import ConcertVenueIcon from "../../../shared/assets/ConcertVenueIcon.svg";
-import HotConcertChipIcon from "../../../shared/assets/HotConcertChipIcon.svg";
 import AlarmIcon from "../../../shared/assets/AlarmIcon.svg";
 import AlarmFillIcon from "../../../shared/assets/AlarmFillIcon.svg";
-import { getImageSrc } from "../../../shared/utils/getImageSrc";
 import { useState } from "react";
 import { ConcertStatus } from "../types";
 import { useRecoilState } from "recoil";
 import { userState } from "../../../shared/lib/recoil/atoms/userState";
 import LoginModal from "../../../features/auth/ui/LoginModal";
-import { ChipBadge } from "../../../shared/ui/ChipBadge/ChipBadge";
 import ConcertMoreBtn from "../../../shared/ui/ConcertMoreButton/ConcertMoreButton";
 import { usePostInterestConcert } from "../../../features/interest/model/usePostInterestConcert";
 import { useDeleteInterestConcert } from "../../../features/interest/model/useDeleteInterestConcert";
@@ -19,6 +13,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import CompleteToast from "../../../shared/ui/Toast/CompleteToast";
 import ErrorToast from "../../../shared/ui/Toast/ErrorToast";
+
+import ConcertDetailHeader from "./ConcertDetailHeader";
 
 interface DetailInfoProps {
   id: string;
@@ -116,7 +112,14 @@ function DetailInfo({
   };
 
   return (
-    <div className="w-full h-337 relative">
+    <ConcertDetailHeader
+      imageUrl={imageUrl}
+      artist={artist}
+      title={title}
+      date={date}
+      venue={venue}
+      label={label}
+    >
       {status !== ConcertStatus.CANCELED &&
         status !== ConcertStatus.COMPLETED && (
           <ConcertMoreBtn
@@ -137,50 +140,12 @@ function DetailInfo({
           />
         )}
 
-      <div className="h-337 absolute inset-0 bg-grayScaleBlack100 opacity-70"></div>
-      {imageUrl ? (
-        <img
-          src={getImageSrc(imageUrl)}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            e.currentTarget.src = EmptyConcertImageIcon;
-          }}
-        />
-      ) : (
-        <img
-          src={EmptyConcertImageIcon}
-          className="w-full h-full object-cover"
-        />
-      )}
-      <div className="absolute bottom-28 left-0 w-full px-16">
-        {label && <ChipBadge label={label} icon={HotConcertChipIcon} />}
-        <p className="pt-10 text-grayScaleWhite text-Head1-sm font-semibold font-NotoSansKR">
-          {title}
-        </p>
-        <p className="pt-10 text-grayScaleBlack30 text-Body2-md font-medium font-NotoSansKR">
-          {artist}
-        </p>
-
-        <div className="pt-10 flex items-center">
-          <img src={ConcertDateIcon} className="w-24 h-24" />
-          <p className="pl-4 text-grayScaleBlack50 text-Body4-re font-regular font-NotoSansKR">
-            {date}
-          </p>
-        </div>
-
-        <div className="pt-4 flex items-center">
-          <img src={ConcertVenueIcon} className="w-24 h-24" />
-          <p className="pl-4 text-grayScaleBlack50 text-Body4-re font-regular font-NotoSansKR">
-            {venue}
-          </p>
-        </div>
-      </div>
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
         type="interestConcert"
       />
-    </div>
+    </ConcertDetailHeader>
   );
 }
 
