@@ -3,7 +3,7 @@ import ScheduleInfo from "./ScheduleInfo";
 import RequiredInfo from "./RequiredInfo";
 import MdInfo from "./MdInfo";
 import TicketWebsiteBtn from "./TicketWebsiteBtn";
-import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import { useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import type { Schedule } from "../api/getSchedule";
 import type { ConcertRequired } from "../api/getConcertRequiredInfo";
 import type { Md } from "../api/getMd";
@@ -35,7 +35,7 @@ export default function ConcertDetailSections({
   onOpenMd,
   ticketReturnNotice,
 }: ConcertDetailSectionsProps) {
-  const readOnly = useConcertDetailReadOnly();
+  const isAppWebView = useIsConcertDetailWebView();
   const scheduleRef = useRef<HTMLDivElement>(null);
   const informationRef = useRef<HTMLDivElement>(null);
   const mdRef = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ export default function ConcertDetailSections({
   useEffect(() => {
     const targets = {
       schedule: scheduleRef,
-      concertDetail: readOnly ? informationRef : undefined,
+      concertDetail: isAppWebView ? informationRef : undefined,
       md: mdRef,
     };
     if (!focusTarget || focusTarget === "ticket" || focusTarget === "setlist")
@@ -55,9 +55,9 @@ export default function ConcertDetailSections({
       100,
     );
     return () => window.clearTimeout(timer);
-  }, [focusTarget, readOnly]);
+  }, [focusTarget, isAppWebView]);
 
-  const scrollMargin = readOnly ? "scroll-mt-[66px]" : undefined;
+  const scrollMargin = isAppWebView ? "scroll-mt-[66px]" : undefined;
 
   return (
     <>
@@ -71,7 +71,7 @@ export default function ConcertDetailSections({
           <TicketWebsiteBtn
             ticketUrl={ticketUrl}
             onClick={onTicketClick}
-            disabled={readOnly && !onTicketClick}
+            disabled={isAppWebView && !onTicketClick}
           />
         </div>
       )}
@@ -81,7 +81,7 @@ export default function ConcertDetailSections({
           <RequiredInfo
             concertRequiredInfo={concertRequiredInfo}
             ticketUrl={ticketUrl}
-            onTicketClick={readOnly ? onTicketClick : undefined}
+            onTicketClick={isAppWebView ? onTicketClick : undefined}
           />
         </div>
       )}

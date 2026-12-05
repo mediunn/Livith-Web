@@ -1,4 +1,4 @@
-import { reportConcertInfo, useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import InstagramIcon from "../../../shared/assets/InstagramIcon.svg";
 import TwitterIcon from "../../../shared/assets/TwitterIcon.svg";
 import { formatDebutDate } from "../utils/formatDebutDate";
@@ -30,9 +30,9 @@ function ArtistInfo({
   keywords,
   imgUrl,
 }: ArtistInfoProps) {
-  const readOnly = useConcertDetailReadOnly();
+  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    reportConcertInfo(readOnly, "click_report_artist_info");
+    reportConcertInfo(isAppWebView, "click_report_artist_info");
   };
 
   return (
@@ -78,9 +78,9 @@ function ArtistInfo({
                   <div className="flex shrink-0">
                     {instagramUrl && (
                       <a
-                        href={readOnly ? "#" : instagramUrl}
+                        href={isAppWebView ? "#" : instagramUrl}
                         onClick={
-                          readOnly
+                          isAppWebView
                             ? (event) => {
                                 event.preventDefault();
                                 openConcertExternal({ kind: "instagram", url: instagramUrl });
@@ -96,9 +96,9 @@ function ArtistInfo({
 
                     {twitterUrl && (
                       <a
-                        href={readOnly ? "#" : twitterUrl}
+                        href={isAppWebView ? "#" : twitterUrl}
                         onClick={
-                          readOnly
+                          isAppWebView
                             ? (event) => {
                                 event.preventDefault();
                                 openConcertExternal({ kind: "twitter", url: twitterUrl });

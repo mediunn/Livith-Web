@@ -22,6 +22,7 @@ import {
   selectConcertTab,
   setConcertHeader,
   trackConcertClick,
+  type ConcertAppPage,
   type ConcertTab,
   type ReadyState,
   type ConcertSection,
@@ -32,7 +33,7 @@ import ConcertDetailSections, {
   type ConcertDetailSectionsProps,
 } from "../entities/concert/ui/ConcertDetailSections";
 import ConcertDetailTabs from "../entities/concert/ui/ConcertDetailTabs";
-import { ConcertDetailReadOnly } from "../entities/concert/ui/ConcertDetailReadOnly";
+import { ConcertDetailWebViewContext } from "../entities/concert/ui/ConcertDetailWebViewContext";
 import EmptyConcertInfoTabPanel from "../entities/concert/ui/EmptyConcertInfoTabPanel";
 import ConcertCommentList from "../entities/concert/ui/ConcertCommentList";
 import CommentCard from "../features/concert/ui/CommentCard";
@@ -63,12 +64,10 @@ const focusTargets: Record<
   merchandise: "md",
 };
 
-function usePublicConcertSection<
-  Section extends Exclude<Parameters<typeof getPublicConcert>[1], "">,
->(
+function usePublicConcert<Section extends Parameters<typeof getPublicConcert>[1]>(
   id: number,
   section: Section,
-  enabled: boolean,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: ["appConcert", id, section],
@@ -114,10 +113,7 @@ function AppConcertBody({
   );
   const [commentActionPending, setCommentActionPending] = useState(false);
   const [commentActionError, setCommentActionError] = useState(false);
-  const concert = useQuery({
-    queryKey: ["appConcert", id],
-    queryFn: ({ signal }) => getPublicConcert(id, "", signal),
-  });
+  const concert = usePublicConcert(id, "");
   const showInterest = canSetConcertInterest(concert.data?.status);
   const interestQueryKey = ["appConcertInterest", id] as const;
   const interest = useQuery({
@@ -137,16 +133,12 @@ function AppConcertBody({
   });
   const showArtist = !!concert.data && tab === "artistDetail";
   const showDetails = !!concert.data && tab === "concertInfo";
-  const artist = usePublicConcertSection(id, "artist", showArtist);
-  const culture = usePublicConcertSection(id, "cultures", showArtist);
-  const schedule = usePublicConcertSection(id, "schedule", showDetails);
-  const requiredInfo = usePublicConcertSection(id, "info", showDetails);
-  const md = usePublicConcertSection(id, "mds", showDetails);
-  const setlists = useQuery({
-    queryKey: ["appConcertSetlists", id],
-    enabled: !!concert.data && tab === "setlist",
-    queryFn: ({ signal }) => getPublicConcert(id, "setlists", signal),
-  });
+  const artist = usePublicConcert(id, "artist", showArtist);
+  const culture = usePublicConcert(id, "cultures", showArtist);
+  const schedule = usePublicConcert(id, "schedule", showDetails);
+  const requiredInfo = usePublicConcert(id, "info", showDetails);
+  const md = usePublicConcert(id, "mds", showDetails);
+  const setlists = usePublicConcert(id, "setlists", !!concert.data && tab === "setlist");
   const commentQueryKey = concertCommentsQueryKey(id);
   const comments = useInfiniteQuery({
     queryKey: commentQueryKey,
@@ -431,11 +423,8 @@ function AppConcertBody({
 }
 
 function AppMdBody({ id }: { id: number }) {
-  const concert = useQuery({
-    queryKey: ["appConcert", id],
-    queryFn: ({ signal }) => getPublicConcert(id, "", signal),
-  });
-  const md = usePublicConcertSection(id, "mds", true);
+  const concert = usePublicConcert(id, "");
+  const md = usePublicConcert(id, "mds");
 
   useEffect(() => {
     setConcertHeader("MD 상세보기");
@@ -477,7 +466,7 @@ function AppMdBody({ id }: { id: number }) {
   );
 }
 
-export function AppConcertPreview({ id, isMd = false }: { id: number; isMd?: boolean }) {
+export function ConcertWebViewPage({ id, page }: { id: number; page: ConcertAppPage }) {
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState<ReadyState | null>(null);
   const [failed, setFailed] = useState(false);
@@ -543,8 +532,8 @@ export function AppConcertPreview({ id, isMd = false }: { id: number; isMd?: boo
     );
   return (
     <QueryClientProvider client={queries}>
-      <ConcertDetailReadOnly.Provider value={true}>
-        {isMd ? (
+      <ConcertDetailWebViewContext.Provider value={true}>
+        {page === "md" ? (
           <AppMdBody id={id} />
         ) : (
           <AppConcertBody
@@ -553,7 +542,7 @@ export function AppConcertPreview({ id, isMd = false }: { id: number; isMd?: boo
             pendingCommentAction={pendingCommentAction}
           />
         )}
-      </ConcertDetailReadOnly.Provider>
+      </ConcertDetailWebViewContext.Provider>
     </QueryClientProvider>
   );
 }
