@@ -1,4 +1,4 @@
-import { useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
+import { reportConcertInfo, useConcertDetailReadOnly } from "./ConcertDetailReadOnly";
 import type { Setlist } from "../api/getSetlistInfo";
 import formatDate from "../../setlist/utils/formatDate";
 import EmptyConcertCardIcon from "../../../shared/assets/EmptyConcertCardIcon.svg";
@@ -11,8 +11,7 @@ interface SetlistTabPanelProps {
 function SetlistTabPanel({ setlist, onOpenSetlist }: SetlistTabPanelProps) {
   const readOnly = useConcertDetailReadOnly();
   const handleClick = () => {
-    window.amplitude.track("click_report_setlist_section");
-    window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
+    reportConcertInfo(readOnly, "click_report_setlist_section");
   };
   return (
     <div className="mx-16 pb-54">
@@ -24,7 +23,6 @@ function SetlistTabPanel({ setlist, onOpenSetlist }: SetlistTabPanelProps) {
         </p>
         <SmallReportBtn
           onClick={handleClick}
-          disabled={readOnly}
           className="border border-solid border-grayScaleBlack80"
           label="정보 제보"
         />

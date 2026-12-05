@@ -71,7 +71,7 @@ export default function ConcertDetailSections({
           <TicketWebsiteBtn
             ticketUrl={ticketUrl}
             onClick={onTicketClick}
-            disabled={readOnly}
+            disabled={readOnly && !onTicketClick}
           />
         </div>
       )}
@@ -81,6 +81,7 @@ export default function ConcertDetailSections({
           <RequiredInfo
             concertRequiredInfo={concertRequiredInfo}
             ticketUrl={ticketUrl}
+            onTicketClick={readOnly ? onTicketClick : undefined}
           />
         </div>
       )}

@@ -17,7 +17,7 @@ export default defineConfig({
     configureServer(server) {
       // Keep token initialization and browser analytics out of the preview entry.
       server.middlewares.use((req, _res, next) => {
-        if (req.method === "GET" && req.url?.split("?", 1)[0].startsWith("/app/concert/")) {
+        if (req.method === "GET" && /^\/app\/(concert|md)\//.test(req.url ?? "")) {
           req.url = "/app-concert.html";
         }
         next();

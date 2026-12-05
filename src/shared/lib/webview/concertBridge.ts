@@ -34,9 +34,13 @@ function getHandlers() {
   ).webkit?.messageHandlers;
 }
 
-export function getConcertAppID(pathname: string): number | null {
-  const match = /^\/app\/concert\/([1-9]\d*)\/?$/.exec(pathname);
-  const id = Number(match?.[1]);
+export function getConcertAppID(
+  pathname: string,
+  page: "concert" | "md" = "concert",
+): number | null {
+  const match = /^\/app\/(concert|md)\/([1-9]\d*)\/?$/.exec(pathname);
+  if (match?.[1] !== page) return null;
+  const id = Number(match[2]);
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
@@ -195,6 +199,41 @@ export function openConcertSetlist(concertId: number, setlistId: number): void {
     action: "openSetlist",
     payload: { concertId, setlistId },
   });
+}
+
+type ConcertExternalLink =
+  | { kind: "ticket"; url: string; canSetInterest: boolean }
+  | { kind: "report" | "instagram" | "twitter"; url: string };
+
+export function openConcertMd(concertId: number): void {
+  getHandlers()?.concertEvents?.postMessage({
+    action: "openMD",
+    payload: { concertId },
+  });
+}
+
+export function openConcertExternal(link: ConcertExternalLink): void {
+  getHandlers()?.concertEvents?.postMessage({
+    action: "openExternal",
+    payload: link,
+  });
+}
+
+export function onConcertInterestChanged(
+  concertId: number,
+  onChanged: () => void,
+): () => void {
+  const listener = (event: Event) => {
+    if (!(event instanceof CustomEvent)) return;
+    if (
+      event.detail?.event === "interestChanged" &&
+      event.detail?.payload?.concertId === concertId
+    ) {
+      onChanged();
+    }
+  };
+  window.addEventListener("livith:concert", listener);
+  return () => window.removeEventListener("livith:concert", listener);
 }
 
 export function onConcertCommentCreated(

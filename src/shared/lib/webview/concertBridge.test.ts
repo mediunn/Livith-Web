@@ -7,11 +7,57 @@ import {
   requestConcertInterest,
   onConcertCommentCreated,
   openConcertSetlist,
+  openConcertMd,
+  openConcertExternal,
+  onConcertInterestChanged,
   selectConcertTab,
   requestConcertReady,
 } from "./concertBridge";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("keeps MD route IDs separate and sends MD and external navigation to iOS", () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal("window", {
+    webkit: { messageHandlers: { concertEvents: { postMessage } } },
+  });
+  expect(getConcertAppID("/app/md/102", "md")).toBe(102);
+  expect(getConcertAppID("/app/md/102")).toBeNull();
+  expect(getConcertAppID("/app/md/102/extra", "md")).toBeNull();
+
+  openConcertMd(102);
+  openConcertExternal({ kind: "instagram", url: "https://www.instagram.com/band/" });
+  openConcertExternal({ kind: "ticket", url: "https://example.com", canSetInterest: false });
+  expect(postMessage.mock.calls).toEqual([
+    [{ action: "openMD", payload: { concertId: 102 } }],
+    [{
+      action: "openExternal",
+      payload: { kind: "instagram", url: "https://www.instagram.com/band/" },
+    }],
+    [{
+      action: "openExternal",
+      payload: { kind: "ticket", url: "https://example.com", canSetInterest: false },
+    }],
+  ]);
+});
+
+it("refreshes interest only for the matching concert and removes the listener", () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const onChanged = vi.fn();
+  const unsubscribe = onConcertInterestChanged(102, onChanged);
+  const dispatch = (concertId: number) =>
+    target.dispatchEvent(
+      new CustomEvent("livith:concert", {
+        detail: { event: "interestChanged", payload: { concertId } },
+      }),
+    );
+  dispatch(103);
+  dispatch(102);
+  unsubscribe();
+  dispatch(102);
+  expect(onChanged).toHaveBeenCalledTimes(1);
+});
 
 it("opens an existing native setlist using only the concert and setlist IDs", () => {
   const postMessage = vi.fn();

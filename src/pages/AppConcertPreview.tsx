@@ -11,6 +11,9 @@ import ConcertDetailHeader from "../entities/concert/ui/ConcertDetailHeader";
 import {
   concertTabs,
   onConcertCommentCreated,
+  onConcertInterestChanged,
+  openConcertExternal,
+  openConcertMd,
   openConcertSetlist,
   requestConcertCommentAction,
   requestConcertComments,
@@ -43,6 +46,7 @@ import {
   getConcertDisplayVenue,
 } from "../shared/utils/concertDisplay";
 import { formatDateRange } from "../shared/utils/formatDateRange";
+import { MdGrid } from "../widgets/MdList";
 
 const queries = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
@@ -70,6 +74,10 @@ function usePublicConcertSection<
     queryFn: ({ signal }) => getPublicConcert(id, section, signal),
     enabled,
   });
+}
+
+function canSetConcertInterest(status: ConcertStatus | undefined): boolean {
+  return status === ConcertStatus.ONGOING || status === ConcertStatus.UPCOMING;
 }
 
 function Retry({
@@ -109,9 +117,7 @@ function AppConcertBody({
     queryKey: ["appConcert", id],
     queryFn: ({ signal }) => getPublicConcert(id, "", signal),
   });
-  const showInterest =
-    concert.data?.status === ConcertStatus.ONGOING ||
-    concert.data?.status === ConcertStatus.UPCOMING;
+  const showInterest = canSetConcertInterest(concert.data?.status);
   const interestQueryKey = ["appConcertInterest", id] as const;
   const interest = useQuery({
     queryKey: interestQueryKey,
@@ -312,6 +318,14 @@ function AppConcertBody({
               concertRequiredInfo={information}
               mds={merchandise}
               focusTarget={focusTarget}
+              onOpenMd={() => openConcertMd(id)}
+              onTicketClick={() =>
+                openConcertExternal({
+                  kind: "ticket",
+                  url: ticketUrl,
+                  canSetInterest: showInterest,
+                })
+              }
             />
           ) : details.some((query) => query.isLoading) ? (
             <p role="status" className="p-20">
@@ -408,7 +422,54 @@ function AppConcertBody({
   );
 }
 
-export function AppConcertPreview({ id }: { id: number }) {
+function AppMdBody({ id }: { id: number }) {
+  const concert = useQuery({
+    queryKey: ["appConcert", id],
+    queryFn: ({ signal }) => getPublicConcert(id, "", signal),
+  });
+  const md = usePublicConcertSection(id, "mds", true);
+
+  useEffect(() => {
+    setConcertHeader("MD 상세보기");
+  }, []);
+
+  if (concert.isError || md.isError) {
+    return (
+      <Retry
+        message="MD 정보를 불러오지 못했어요."
+        retry={() => {
+          if (concert.isError) void concert.refetch();
+          if (md.isError) void md.refetch();
+        }}
+      />
+    );
+  }
+  if (!concert.data || !md.data) {
+    return (
+      <p role="status" className="p-20">
+        MD 정보를 불러오는 중이에요.
+      </p>
+    );
+  }
+  const { status, ticketUrl } = concert.data;
+  return (
+    <div className="mx-auto min-h-screen w-full max-w-md bg-grayScaleBlack100 pb-90">
+      <MdGrid
+        mds={md.data}
+        ticketUrl={ticketUrl}
+        onTicketClick={() =>
+          openConcertExternal({
+            kind: "ticket",
+            url: ticketUrl,
+            canSetInterest: canSetConcertInterest(status),
+          })
+        }
+      />
+    </div>
+  );
+}
+
+export function AppConcertPreview({ id, isMd = false }: { id: number; isMd?: boolean }) {
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState<ReadyState | null>(null);
   const [failed, setFailed] = useState(false);
@@ -432,6 +493,9 @@ export function AppConcertPreview({ id }: { id: number }) {
       id,
       () => void refreshComments(),
     );
+    const stopListeningForInterest = onConcertInterestChanged(id, () => {
+      void queries.invalidateQueries({ queryKey: ["appConcertInterest", id] });
+    });
     // Only the local, in-process handshake is timed here, not network API calls.
     const timeout = window.setTimeout(() => {
       active = false;
@@ -451,6 +515,7 @@ export function AppConcertPreview({ id }: { id: number }) {
       active = false;
       window.clearTimeout(timeout);
       stopListening();
+      stopListeningForInterest();
     };
   }, [id, attempt]);
   if (failed)
@@ -471,11 +536,15 @@ export function AppConcertPreview({ id }: { id: number }) {
   return (
     <QueryClientProvider client={queries}>
       <ConcertDetailReadOnly.Provider value={true}>
-        <AppConcertBody
-          key={id}
-          ready={ready}
-          pendingCommentAction={pendingCommentAction}
-        />
+        {isMd ? (
+          <AppMdBody id={id} />
+        ) : (
+          <AppConcertBody
+            key={id}
+            ready={ready}
+            pendingCommentAction={pendingCommentAction}
+          />
+        )}
       </ConcertDetailReadOnly.Provider>
     </QueryClientProvider>
   );
