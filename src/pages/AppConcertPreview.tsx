@@ -3,6 +3,7 @@ import {
   QueryClient,
   QueryClientProvider,
   useInfiniteQuery,
+  useMutation,
   useQuery,
 } from "@tanstack/react-query";
 import { getPublicConcert } from "../entities/concert/api/getPublicConcert";
@@ -12,6 +13,7 @@ import {
   onConcertCommentCreated,
   requestConcertCommentAction,
   requestConcertComments,
+  requestConcertInterest,
   requestConcertReady,
   selectConcertTab,
   setConcertHeader,
@@ -32,6 +34,7 @@ import CommentCard from "../features/concert/ui/CommentCard";
 import SetlistTabPanel from "../entities/concert/ui/SetlistTabPanel";
 import { ConcertStatus } from "../entities/concert/types";
 import AlarmIcon from "../shared/assets/AlarmIcon.svg";
+import AlarmFillIcon from "../shared/assets/AlarmFillIcon.svg";
 import ConcertMoreBtn from "../shared/ui/ConcertMoreButton/ConcertMoreButton";
 import SmallReportBtn from "../shared/ui/SmallReportButton/SmallReportButton";
 import {
@@ -104,6 +107,26 @@ function AppConcertBody({
   const concert = useQuery({
     queryKey: ["appConcert", id],
     queryFn: ({ signal }) => getPublicConcert(id, "", signal),
+  });
+  const showInterest =
+    !!concert.data &&
+    concert.data.status !== ConcertStatus.CANCELED &&
+    concert.data.status !== ConcertStatus.COMPLETED;
+  const interestQueryKey = ["appConcertInterest", id] as const;
+  const interest = useQuery({
+    queryKey: interestQueryKey,
+    queryFn: () => requestConcertInterest("getInterest", id),
+    enabled: showInterest,
+  });
+  const changeInterest = useMutation({
+    mutationFn: (isInterested: boolean) =>
+      requestConcertInterest(
+        isInterested ? "removeInterest" : "addInterest",
+        id,
+      ),
+    onSuccess: (isInterested) => {
+      queries.setQueryData(interestQueryKey, isInterested);
+    },
   });
   const showArtist = !!concert.data && tab === "artistDetail";
   const showDetails = !!concert.data && tab === "concertInfo";
@@ -193,7 +216,6 @@ function AppConcertBody({
     label,
     startDate,
     endDate,
-    status,
     ticketUrl,
   } = concert.data;
   const artistInfo = artist.data;
@@ -224,17 +246,23 @@ function AppConcertBody({
         artist={artistName}
         label={label}
       >
-        {status !== ConcertStatus.CANCELED &&
-          status !== ConcertStatus.COMPLETED && (
-            <ConcertMoreBtn
-              label="소식 받기"
-              icon={AlarmIcon}
-              iconPosition="left"
-              right={16}
-              top={0}
-              disabled
-            />
-          )}
+        {showInterest && (
+          <ConcertMoreBtn
+            label={interest.data ? "소식 받는 중" : "소식 받기"}
+            icon={interest.data ? AlarmFillIcon : AlarmIcon}
+            iconPosition="left"
+            right={16}
+            top={0}
+            disabled={interest.isFetching || changeInterest.isPending}
+            onClick={() => {
+              if (interest.data === undefined) {
+                void interest.refetch();
+                return;
+              }
+              changeInterest.mutate(interest.data);
+            }}
+          />
+        )}
       </ConcertDetailHeader>
       <ConcertDetailTabs
         value={String(concertTabs.indexOf(tab) + 1)}

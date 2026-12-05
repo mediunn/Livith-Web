@@ -164,6 +164,23 @@ export async function requestConcertCommentAction(
   throw new Error("INVALID_COMMENT_ACTION_REPLY");
 }
 
+export async function requestConcertInterest(
+  action: "getInterest" | "addInterest" | "removeInterest",
+  concertId: number,
+): Promise<boolean> {
+  const bridge = getHandlers()?.concertBridge;
+  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+
+  const reply = (await bridge.postMessage({
+    action,
+    payload: { concertId },
+  })) as { status?: unknown; data?: { isInterested?: unknown } } | null;
+  if (reply?.status === "success" && typeof reply.data?.isInterested === "boolean") {
+    return reply.data.isInterested;
+  }
+  throw new Error("CONCERT_INTEREST_FAILED");
+}
+
 export function selectConcertTab(tab: ConcertTab): void {
   getHandlers()?.concertEvents?.postMessage({
     action: "selectTab",
