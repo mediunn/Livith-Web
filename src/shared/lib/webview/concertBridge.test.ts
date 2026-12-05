@@ -6,11 +6,28 @@ import {
   requestConcertCommentAction,
   requestConcertInterest,
   onConcertCommentCreated,
+  openConcertSetlist,
   selectConcertTab,
   requestConcertReady,
 } from "./concertBridge";
 
 afterEach(() => vi.unstubAllGlobals());
+
+it("opens an existing native setlist using only the concert and setlist IDs", () => {
+  const postMessage = vi.fn();
+  vi.stubGlobal("window", {
+    webkit: { messageHandlers: { concertEvents: { postMessage } } },
+  });
+
+  openConcertSetlist(102, 7);
+  for (const invalidId of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    openConcertSetlist(102, invalidId);
+  }
+
+  expect(postMessage.mock.calls).toEqual([
+    [{ action: "openSetlist", payload: { concertId: 102, setlistId: 7 } }],
+  ]);
+});
 
 describe("concert WebView interest", () => {
   it("forwards only the concert ID for each action and uses the native result", async () => {

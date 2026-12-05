@@ -188,6 +188,15 @@ export function selectConcertTab(tab: ConcertTab): void {
   });
 }
 
+export function openConcertSetlist(concertId: number, setlistId: number): void {
+  if (!Number.isSafeInteger(setlistId) || setlistId < 1) return;
+
+  getHandlers()?.concertEvents?.postMessage({
+    action: "openSetlist",
+    payload: { concertId, setlistId },
+  });
+}
+
 export function onConcertCommentCreated(
   concertId: number,
   onCreated: () => void,
