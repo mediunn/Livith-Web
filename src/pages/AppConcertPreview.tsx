@@ -451,7 +451,7 @@ function AppMdBody({ id }: { id: number }) {
       </p>
     );
   }
-  const { status, ticketUrl } = concert.data;
+  const { ticketUrl } = concert.data;
   return (
     <div className="mx-auto min-h-screen w-full max-w-md bg-grayScaleBlack100 pb-90">
       <MdGrid
@@ -461,7 +461,7 @@ function AppMdBody({ id }: { id: number }) {
           openConcertExternal({
             kind: "ticket",
             url: ticketUrl,
-            canSetInterest: canSetConcertInterest(status),
+            canSetInterest: false,
           })
         }
       />
