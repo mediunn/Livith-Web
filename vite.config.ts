@@ -24,6 +24,14 @@ export default defineConfig({
       });
     },
   }],
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.join(dirname, "index.html"),
+        appConcert: path.join(dirname, "app-concert.html"),
+      },
+    },
+  },
   test: {
     projects: [{
       extends: true,
