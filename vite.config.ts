@@ -12,13 +12,13 @@ const dirname = typeof __dirname !== 'undefined' ? __dirname : path.dirname(file
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
   plugins: [react(), svgr(), {
-    name: "local-concert-webview-entry",
+    name: "local-md-webview-entry",
     apply: "serve",
     configureServer(server) {
       // Keep token initialization and browser analytics out of the app entry.
       server.middlewares.use((req, _res, next) => {
-        if (req.method === "GET" && /^\/app\/(concert|md)\//.test(req.url ?? "")) {
-          req.url = "/app-concert.html";
+        if (req.method === "GET" && req.url?.startsWith("/app/md/")) {
+          req.url = "/app-md.html";
         }
         next();
       });
@@ -28,7 +28,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.join(dirname, "index.html"),
-        appConcert: path.join(dirname, "app-concert.html"),
+        appMd: path.join(dirname, "app-md.html"),
       },
     },
   },

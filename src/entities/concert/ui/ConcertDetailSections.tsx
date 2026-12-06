@@ -3,7 +3,6 @@ import ScheduleInfo from "./ScheduleInfo";
 import RequiredInfo from "./RequiredInfo";
 import MdInfo from "./MdInfo";
 import TicketWebsiteBtn from "./TicketWebsiteBtn";
-import { useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
 import type { Schedule } from "../api/getSchedule";
 import type { ConcertRequired } from "../api/getConcertRequiredInfo";
 import type { Md } from "../api/getMd";
@@ -35,34 +34,28 @@ export default function ConcertDetailSections({
   onOpenMd,
   ticketReturnNotice,
 }: ConcertDetailSectionsProps) {
-  const isAppWebView = useIsConcertDetailWebView();
   const scheduleRef = useRef<HTMLDivElement>(null);
-  const informationRef = useRef<HTMLDivElement>(null);
   const mdRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const targets = {
       schedule: scheduleRef,
-      concertDetail: isAppWebView ? informationRef : undefined,
       md: mdRef,
     };
-    if (!focusTarget || focusTarget === "ticket" || focusTarget === "setlist")
-      return;
+    if (focusTarget !== "schedule" && focusTarget !== "md") return;
 
     const timer = window.setTimeout(
       () =>
-        targets[focusTarget]?.current?.scrollIntoView({ behavior: "smooth" }),
+        targets[focusTarget].current?.scrollIntoView({ behavior: "smooth" }),
       100,
     );
     return () => window.clearTimeout(timer);
-  }, [focusTarget, isAppWebView]);
-
-  const scrollMargin = isAppWebView ? "scroll-mt-[66px]" : undefined;
+  }, [focusTarget]);
 
   return (
     <>
       {!!schedules?.length && (
-        <div ref={scheduleRef} className={scrollMargin}>
+        <div ref={scheduleRef}>
           <ScheduleInfo schedules={schedules} showReportButton />
         </div>
       )}
@@ -71,22 +64,20 @@ export default function ConcertDetailSections({
           <TicketWebsiteBtn
             ticketUrl={ticketUrl}
             onClick={onTicketClick}
-            disabled={isAppWebView && !onTicketClick}
           />
         </div>
       )}
       {ticketReturnNotice}
       {!!concertRequiredInfo?.length && (
-        <div ref={informationRef} className={scrollMargin}>
+        <div>
           <RequiredInfo
             concertRequiredInfo={concertRequiredInfo}
             ticketUrl={ticketUrl}
-            onTicketClick={isAppWebView ? onTicketClick : undefined}
           />
         </div>
       )}
       {!!mds?.length && (
-        <div ref={mdRef} className={scrollMargin}>
+        <div ref={mdRef}>
           <MdInfo mds={mds} mdCount={mds.length} onOpenMd={onOpenMd} />
         </div>
       )}

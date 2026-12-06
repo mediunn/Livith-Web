@@ -1,4 +1,4 @@
-import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
+import { reportConcertInfo } from "../utils/reportConcertInfo";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
 import ConcertInfoCarousel from "../../../widgets/ConcertInfoCarousel";
 import { ConcertRequired } from "../api/getConcertRequiredInfo";
@@ -6,17 +6,14 @@ import { ConcertRequired } from "../api/getConcertRequiredInfo";
 type RequiredInfoProps = {
   concertRequiredInfo: ConcertRequired[];
   ticketUrl: string;
-  onTicketClick?: () => void;
 };
 
 function RequiredInfo({
   concertRequiredInfo,
   ticketUrl,
-  onTicketClick,
 }: RequiredInfoProps) {
-  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    reportConcertInfo(isAppWebView, "click_report_concert_info");
+    reportConcertInfo("click_report_concert_info");
   };
 
   return (
@@ -38,8 +35,7 @@ function RequiredInfo({
         {concertRequiredInfo && (
           <ConcertInfoCarousel
             concertRequiredInfo={concertRequiredInfo}
-            ticketUrl={isAppWebView && !onTicketClick ? "" : ticketUrl}
-            onTicketClick={onTicketClick}
+            ticketUrl={ticketUrl}
           />
         )}
       </div>

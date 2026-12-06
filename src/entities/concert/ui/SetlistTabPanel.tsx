@@ -1,4 +1,4 @@
-import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
+import { reportConcertInfo } from "../utils/reportConcertInfo";
 import type { Setlist } from "../api/getSetlistInfo";
 import formatDate from "../../setlist/utils/formatDate";
 import EmptyConcertCardIcon from "../../../shared/assets/EmptyConcertCardIcon.svg";
@@ -9,9 +9,8 @@ interface SetlistTabPanelProps {
 }
 
 function SetlistTabPanel({ setlist, onOpenSetlist }: SetlistTabPanelProps) {
-  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    reportConcertInfo(isAppWebView, "click_report_setlist_section");
+    reportConcertInfo("click_report_setlist_section");
   };
   return (
     <div className="mx-16 pb-54">

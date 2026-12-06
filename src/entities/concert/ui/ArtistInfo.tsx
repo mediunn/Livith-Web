@@ -1,4 +1,4 @@
-import { reportConcertInfo, useIsConcertDetailWebView } from "./ConcertDetailWebViewContext";
+import { reportConcertInfo } from "../utils/reportConcertInfo";
 import InstagramIcon from "../../../shared/assets/InstagramIcon.svg";
 import TwitterIcon from "../../../shared/assets/TwitterIcon.svg";
 import { formatDebutDate } from "../utils/formatDebutDate";
@@ -6,7 +6,6 @@ import EmptyArtistImageIcon from "../../../shared/assets/EmptyArtistImageIcon.sv
 import ChipState from "../../../shared/ui/ChipState/ChipState";
 import { ChipInfo } from "../../../shared/ui/ChipInfo/ChipInfo";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
-import { openConcertExternal } from "../../../shared/lib/webview/concertBridge";
 
 interface ArtistInfoProps {
   concertId: number;
@@ -30,9 +29,8 @@ function ArtistInfo({
   keywords,
   imgUrl,
 }: ArtistInfoProps) {
-  const isAppWebView = useIsConcertDetailWebView();
   const handleClick = () => {
-    reportConcertInfo(isAppWebView, "click_report_artist_info");
+    reportConcertInfo("click_report_artist_info");
   };
 
   return (
@@ -78,15 +76,7 @@ function ArtistInfo({
                   <div className="flex shrink-0">
                     {instagramUrl && (
                       <a
-                        href={isAppWebView ? "#" : instagramUrl}
-                        onClick={
-                          isAppWebView
-                            ? (event) => {
-                                event.preventDefault();
-                                openConcertExternal({ kind: "instagram", url: instagramUrl });
-                              }
-                            : undefined
-                        }
+                        href={instagramUrl}
                         target="_blank"
                         className="border-none cursor-pointer"
                       >
@@ -96,15 +86,7 @@ function ArtistInfo({
 
                     {twitterUrl && (
                       <a
-                        href={isAppWebView ? "#" : twitterUrl}
-                        onClick={
-                          isAppWebView
-                            ? (event) => {
-                                event.preventDefault();
-                                openConcertExternal({ kind: "twitter", url: twitterUrl });
-                              }
-                            : undefined
-                        }
+                        href={twitterUrl}
                         target="_blank"
                         className="ml-10 border-none cursor-pointer"
                       >
