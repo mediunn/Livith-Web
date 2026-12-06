@@ -72,6 +72,6 @@ export async function requestConcertReady(id: number): Promise<ReadyState> {
 export function openMdTicket(url: string): void {
   getHandlers()?.concertEvents?.postMessage({
     action: "openExternal",
-    payload: { kind: "ticket", url, canSetInterest: false },
+    payload: { kind: "ticket", url },
   });
 }

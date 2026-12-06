@@ -30,7 +30,7 @@ it("sends the MD ticket link using the existing iOS event", () => {
 
   expect(postMessage).toHaveBeenCalledExactlyOnceWith({
     action: "openExternal",
-    payload: { kind: "ticket", url: "https://example.com", canSetInterest: false },
+    payload: { kind: "ticket", url: "https://example.com" },
   });
 });
 
