@@ -1,21 +1,11 @@
 import { API_BASE_URL } from "../../../shared/api/constants";
 import type { ApiResponse } from "../../../shared/types/response";
 import type { Concert } from "../types";
-import type { Artist } from "./getArtistInfo";
-import type { Schedule } from "./getSchedule";
-import type { ConcertCulture } from "./getConcertCulture";
-import type { ConcertRequired } from "./getConcertRequiredInfo";
 import type { Md } from "./getMd";
-import type { Setlist } from "./getSetlistInfo";
 
 type PublicConcertPayload = {
   "": Concert;
-  artist: Artist;
-  schedule: Schedule[];
-  cultures: ConcertCulture[];
-  info: ConcertRequired[];
   mds: Md[];
-  setlists: Setlist[];
 };
 
 export async function getPublicConcert<K extends keyof PublicConcertPayload>(

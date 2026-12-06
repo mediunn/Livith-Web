@@ -8,8 +8,8 @@ describe("app concert public API", () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) });
     vi.stubGlobal("fetch", fetch);
     const signal = new AbortController().signal;
-    await expect(getPublicConcert(102, "schedule", signal)).resolves.toEqual([]);
-    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/concerts\/102\/schedule$/), {
+    await expect(getPublicConcert(102, "mds", signal)).resolves.toEqual([]);
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/concerts\/102\/mds$/), {
       credentials: "omit", signal,
     });
   });

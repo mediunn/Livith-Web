@@ -3,9 +3,8 @@ import WebSiteEarthIcon from "../../../shared/assets/WebSiteEarthIcon.svg";
 interface TicketWebsiteBtnProps {
   ticketUrl: string;
   onClick?: () => void;
-  disabled?: boolean;
 }
-function TicketWebsiteBtn({ ticketUrl, onClick, disabled }: TicketWebsiteBtnProps) {
+function TicketWebsiteBtn({ ticketUrl, onClick }: TicketWebsiteBtnProps) {
   const handleClick = () => {
     if (onClick) onClick();
     else if (ticketUrl) window.open(ticketUrl, "_blank");
@@ -14,8 +13,7 @@ function TicketWebsiteBtn({ ticketUrl, onClick, disabled }: TicketWebsiteBtnProp
   return (
     <>
       <div
-        onClick={disabled ? undefined : handleClick}
-        aria-disabled={disabled || undefined}
+        onClick={handleClick}
         className="flex p-16 w-full inline-flex items-center bg-grayScaleBlack80 rounded-8 cursor-pointer"
       >
         <img src={WebSiteEarthIcon} className="w-18 h-18 mr-16" />

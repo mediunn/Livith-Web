@@ -75,7 +75,7 @@ function ConcertInfoTab({
 
   const { data: concertRequiredInfo = [] } = useConcertRequiredInfo(concertId);
 
-  const { data: mds = [] } = useMd(concertId);
+  const { data: mdList = [] } = useMd(concertId);
 
   const { data: setlist = [] } = useSetlist(concertId);
 
@@ -128,7 +128,7 @@ function ConcertInfoTab({
       details={
         (!schedules || schedules.length === 0) &&
         (!concertRequiredInfo || concertRequiredInfo.length === 0) &&
-        (!mds || mds.length === 0) ? (
+        (!mdList || mdList.length === 0) ? (
           <EmptyConcertInfoTabPanel text={"콘서트 상세가 없어요"} />
         ) : (
           <ConcertTabPanel
@@ -136,7 +136,7 @@ function ConcertInfoTab({
             ticketUrl={ticketUrl}
             schedules={schedules}
             concertRequiredInfo={concertRequiredInfo}
-            mds={mds}
+            mdList={mdList}
             status={status}
             focusTarget={focusTarget}
           />

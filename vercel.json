@@ -1,6 +1,6 @@
 {
   "routes": [
-    { "src": "/app/(concert|md)/[^.]+", "dest": "/app-concert.html", "status": 200 },
+    { "src": "/app/md/[^.]+", "dest": "/app-md.html", "status": 200 },
     { "src": "/[^.]+", "dest": "/", "status": 200 }
   ]
 }

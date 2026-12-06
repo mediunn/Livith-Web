@@ -7,7 +7,6 @@ type MainImageCarouselSlideProps = {
   content: string;
   imageUrl: string;
   ticketUrl: string;
-  onTicketClick?: () => void;
 };
 
 function ConcertInfoCarouselSlide({
@@ -15,12 +14,10 @@ function ConcertInfoCarouselSlide({
   content,
   imageUrl,
   ticketUrl,
-  onTicketClick,
 }: MainImageCarouselSlideProps) {
   const handleClick = () => {
     if (!ticketUrl) return;
-    if (onTicketClick) onTicketClick();
-    else window.open(ticketUrl, "_blank");
+    window.open(ticketUrl, "_blank");
   };
 
   return (

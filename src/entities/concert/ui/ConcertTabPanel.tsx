@@ -19,7 +19,7 @@ function ConcertTabPanel({
   ticketUrl,
   schedules,
   concertRequiredInfo,
-  mds,
+  mdList,
   status,
   focusTarget,
 }: ConcertTabPanelProps) {
@@ -58,7 +58,7 @@ function ConcertTabPanel({
       ticketUrl={ticketUrl}
       schedules={schedules}
       concertRequiredInfo={concertRequiredInfo}
-      mds={mds}
+      mdList={mdList}
       focusTarget={focusTarget}
       onTicketClick={handleTicketClick}
       onOpenMd={() => navigate(`/md/${concertId}`)}
