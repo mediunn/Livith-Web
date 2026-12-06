@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { reportConcertInfo } from "../../../entities/concert/utils/reportConcertInfo";
 import {
   openMdTicket,
-  parseConcertReady,
   parseMdConcertId,
   requestConcertReady,
 } from "./concertBridge";
@@ -40,17 +39,15 @@ describe("MD WebView entry", () => {
     await expect(requestConcertReady(102)).rejects.toThrow("NO_CONCERT_BRIDGE");
   });
 
-  it("requests only ready and reads the reply from that invocation", async () => {
-    const data = {
-      concertId: 102,
-      initialTab: "concertInfo",
-      initialSection: null,
-    };
-    const postMessage = vi.fn().mockResolvedValue({ status: "success", data });
+  it("accepts a successful ready reply with the expected concert ID", async () => {
+    const postMessage = vi.fn().mockResolvedValue({
+      status: "success",
+      data: { concertId: 102 },
+    });
     vi.stubGlobal("window", {
       webkit: { messageHandlers: { concertBridge: { postMessage } } },
     });
-    await expect(requestConcertReady(102)).resolves.toEqual(data);
+    await expect(requestConcertReady(102)).resolves.toBeUndefined();
     expect(postMessage).toHaveBeenCalledWith({ action: "ready", payload: {} });
   });
 
@@ -72,24 +69,19 @@ describe("MD WebView entry", () => {
     }
   });
 
-  it("uses the tab and section from the app only if its concert matches", () => {
-    const data = {
-      concertId: 102,
-      initialTab: "concertInfo",
-      initialSection: "merchandise",
-    };
-    expect(parseConcertReady({ status: "success", data }, 102)).toEqual(data);
-    expect(() => parseConcertReady({ status: "success", data }, 99)).toThrow(
-      "INVALID_READY",
-    );
-    expect(() =>
-      parseConcertReady(
-        { status: "success", data: { ...data, initialSection: "wrong" } },
-        102,
-      ),
-    ).toThrow("INVALID_READY");
-    expect(() => parseConcertReady({ status: "error" }, 102)).toThrow(
-      "INVALID_READY",
-    );
+  it("rejects failed replies and replies without the expected concert ID", async () => {
+    const postMessage = vi.fn();
+    vi.stubGlobal("window", {
+      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+    });
+
+    for (const reply of [
+      { status: "error", data: { concertId: 102 } },
+      { status: "success" },
+      { status: "success", data: { concertId: 99 } },
+    ]) {
+      postMessage.mockResolvedValue(reply);
+      await expect(requestConcertReady(102)).rejects.toThrow("INVALID_READY");
+    }
   });
 });
