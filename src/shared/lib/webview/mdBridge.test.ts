@@ -3,8 +3,8 @@ import { reportConcertInfo } from "../../../entities/concert/utils/reportConcert
 import {
   openMdTicket,
   parseMdConcertId,
-  requestConcertReady,
-} from "./concertBridge";
+  requestMdReady,
+} from "./mdBridge";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -22,7 +22,7 @@ it("preserves browser report analytics and navigation", () => {
 it("sends the MD ticket link using the existing iOS event", () => {
   const postMessage = vi.fn();
   vi.stubGlobal("window", {
-    webkit: { messageHandlers: { concertEvents: { postMessage } } },
+    webkit: { messageHandlers: { mdEvents: { postMessage } } },
   });
 
   openMdTicket("https://example.com");
@@ -36,7 +36,7 @@ it("sends the MD ticket link using the existing iOS event", () => {
 describe("MD WebView entry", () => {
   it("does not fall back to browser login when the native channel is absent", async () => {
     vi.stubGlobal("window", {});
-    await expect(requestConcertReady(102)).rejects.toThrow("NO_CONCERT_BRIDGE");
+    await expect(requestMdReady(102)).rejects.toThrow("NO_MD_BRIDGE");
   });
 
   it("accepts a successful ready reply with the expected concert ID", async () => {
@@ -45,9 +45,9 @@ describe("MD WebView entry", () => {
       data: { concertId: 102 },
     });
     vi.stubGlobal("window", {
-      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+      webkit: { messageHandlers: { mdBridge: { postMessage } } },
     });
-    await expect(requestConcertReady(102)).resolves.toBeUndefined();
+    await expect(requestMdReady(102)).resolves.toBeUndefined();
     expect(postMessage).toHaveBeenCalledWith({ action: "ready", payload: {} });
   });
 
@@ -72,7 +72,7 @@ describe("MD WebView entry", () => {
   it("rejects failed replies and replies without the expected concert ID", async () => {
     const postMessage = vi.fn();
     vi.stubGlobal("window", {
-      webkit: { messageHandlers: { concertBridge: { postMessage } } },
+      webkit: { messageHandlers: { mdBridge: { postMessage } } },
     });
 
     for (const reply of [
@@ -81,7 +81,7 @@ describe("MD WebView entry", () => {
       { status: "success", data: { concertId: 99 } },
     ]) {
       postMessage.mockResolvedValue(reply);
-      await expect(requestConcertReady(102)).rejects.toThrow("INVALID_READY");
+      await expect(requestMdReady(102)).rejects.toThrow("INVALID_READY");
     }
   });
 });

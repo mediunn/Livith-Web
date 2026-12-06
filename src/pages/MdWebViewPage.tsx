@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { getPublicConcert } from "../entities/concert/api/getPublicConcert";
-import { openMdTicket, requestConcertReady } from "../shared/lib/webview/concertBridge";
+import { openMdTicket, requestMdReady } from "../shared/lib/webview/mdBridge";
 import { MdGrid } from "../widgets/MdList";
 
 const queries = new QueryClient({
@@ -82,7 +82,7 @@ export function MdWebViewPage({ concertId }: { concertId: number }) {
       setFailed(true);
     }, 3000);
 
-    void requestConcertReady(concertId)
+    void requestMdReady(concertId)
       .then(
         () => {
           if (active) setReady(true);

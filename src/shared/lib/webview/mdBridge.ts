@@ -14,9 +14,9 @@ export function parseMdConcertId(pathname: string): number | null {
   return Number.isSafeInteger(concertId) ? concertId : null;
 }
 
-export async function requestConcertReady(concertId: number): Promise<void> {
-  const bridge = getHandlers()?.concertBridge;
-  if (!bridge) throw new Error("NO_CONCERT_BRIDGE");
+export async function requestMdReady(concertId: number): Promise<void> {
+  const bridge = getHandlers()?.mdBridge;
+  if (!bridge) throw new Error("NO_MD_BRIDGE");
 
   const reply = await bridge.postMessage({ action: "ready", payload: {} });
   if (!reply || typeof reply !== "object") throw new Error("INVALID_READY");
@@ -30,7 +30,7 @@ export async function requestConcertReady(concertId: number): Promise<void> {
 }
 
 export function openMdTicket(url: string): void {
-  getHandlers()?.concertEvents?.postMessage({
+  getHandlers()?.mdEvents?.postMessage({
     action: "openExternal",
     payload: { kind: "ticket", url },
   });
