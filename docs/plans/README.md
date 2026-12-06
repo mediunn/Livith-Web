@@ -4,7 +4,6 @@
 
 ## 진행 중인 계획 목록
 
-- [앱 전용 콘서트 상세 웹뷰 제거](444-remove-concert-detail-webview.md). 콘서트 상세 웹뷰 제거 범위는 이 계획을 따른다.
-- [콘서트 상세 웹뷰 후속 작업](428-concert-detail-webview.md). 완료한 화면과 댓글 연동은 [#428 작업 아카이브](../archive/428-concert-detail-webview.md)에 기록했다.
+- [콘서트 상세 웹뷰 후속 작업](428-concert-detail-webview.md). 도입은 [#428 작업 아카이브](../archive/428-concert-detail-webview.md), 콘서트 상세 웹뷰 제거는 [#444 작업 아카이브](../archive/444-remove-concert-detail-webview.md)에 기록했다.
 
 완료 기록은 [작업 아카이브](../archive/README.md)에 남긴다.
