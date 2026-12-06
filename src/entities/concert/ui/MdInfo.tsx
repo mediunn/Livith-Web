@@ -3,12 +3,12 @@ import ConcertRightArrow from "../../../shared/assets/ConcertRightArrow.svg";
 import { Md } from "../api/getMd";
 
 type MdInfoProps = {
-  mds: Md[];
+  mdList: Md[];
   mdCount: number;
   onOpenMd?: () => void;
 };
 
-function MdInfo({ mds, mdCount, onOpenMd }: MdInfoProps) {
+function MdInfo({ mdList, mdCount, onOpenMd }: MdInfoProps) {
   return (
     <>
       <div>
@@ -26,7 +26,7 @@ function MdInfo({ mds, mdCount, onOpenMd }: MdInfoProps) {
           <p className="text-grayScaleWhite text-Body1-sm font-semibold font-NotoSansKR">
             한 눈에 확인해요
           </p>
-          {mds.length > 1 && (
+          {mdList.length > 1 && (
             <button
               className="absolute bottom-20 right-16 w-24 h-24 bg-transparent border-none p-0 cursor-pointer"
               aria-label="MD 상세 보기"
@@ -38,7 +38,7 @@ function MdInfo({ mds, mdCount, onOpenMd }: MdInfoProps) {
           )}
         </div>
 
-        {mds.length > 0 && <MdSlide mds={mds} />}
+        {mdList.length > 0 && <MdSlide mdList={mdList} />}
       </div>
     </>
   );

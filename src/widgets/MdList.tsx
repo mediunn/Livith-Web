@@ -8,18 +8,18 @@ interface MdListProps {
 }
 
 export function MdList({ concertId, ticketUrl }: MdListProps) {
-  const { data: mds = [] } = useMd(concertId ?? null);
-  return <MdGrid mds={mds} ticketUrl={ticketUrl} />;
+  const { data: mdList = [] } = useMd(concertId ?? null);
+  return <MdGrid mdList={mdList} ticketUrl={ticketUrl} />;
 }
 
 export function MdGrid({
-  mds,
+  mdList,
   ticketUrl,
   onTicketClick,
-}: { mds: Md[] | null; ticketUrl: string; onTicketClick?: () => void }) {
+}: { mdList: Md[] | null; ticketUrl: string; onTicketClick?: () => void }) {
   return (
     <div className="mt-18 grid grid-cols-3 gap-x-10 gap-y-24 mx-16">
-      {mds?.map((md) => (
+      {mdList?.map((md) => (
         <div key={md.id}>
           <MdCard
             imgUrl={md.imgUrl}

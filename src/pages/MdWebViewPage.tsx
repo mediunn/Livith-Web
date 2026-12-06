@@ -37,20 +37,20 @@ function Retry({
 
 function MdDetails({ concertId }: { concertId: number }) {
   const concert = usePublicConcert(concertId, "");
-  const mds = usePublicConcert(concertId, "mds");
+  const mdListQuery = usePublicConcert(concertId, "mds");
 
-  if (concert.isError || mds.isError) {
+  if (concert.isError || mdListQuery.isError) {
     return (
       <Retry
         message="MD 정보를 불러오지 못했어요."
         retry={() => {
           if (concert.isError) void concert.refetch();
-          if (mds.isError) void mds.refetch();
+          if (mdListQuery.isError) void mdListQuery.refetch();
         }}
       />
     );
   }
-  if (!concert.data || !mds.data) {
+  if (!concert.data || !mdListQuery.data) {
     return (
       <p role="status" className="p-20">
         MD 정보를 불러오는 중이에요.
@@ -61,7 +61,7 @@ function MdDetails({ concertId }: { concertId: number }) {
   return (
     <div className="mx-auto min-h-screen w-full max-w-md bg-grayScaleBlack100 pb-90">
       <MdGrid
-        mds={mds.data}
+        mdList={mdListQuery.data}
         ticketUrl={ticketUrl}
         onTicketClick={() => openMdTicket(ticketUrl)}
       />

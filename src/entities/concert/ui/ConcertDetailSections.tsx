@@ -11,7 +11,7 @@ export interface ConcertDetailSectionsProps {
   ticketUrl: string;
   schedules: Schedule[] | null;
   concertRequiredInfo: ConcertRequired[] | null;
-  mds: Md[] | null;
+  mdList: Md[] | null;
   focusTarget?:
     | "schedule"
     | "ticket"
@@ -28,7 +28,7 @@ export default function ConcertDetailSections({
   ticketUrl,
   schedules,
   concertRequiredInfo,
-  mds,
+  mdList,
   focusTarget,
   onTicketClick,
   onOpenMd,
@@ -76,9 +76,9 @@ export default function ConcertDetailSections({
           />
         </div>
       )}
-      {!!mds?.length && (
+      {!!mdList?.length && (
         <div ref={mdRef}>
-          <MdInfo mds={mds} mdCount={mds.length} onOpenMd={onOpenMd} />
+          <MdInfo mdList={mdList} mdCount={mdList.length} onOpenMd={onOpenMd} />
         </div>
       )}
     </>
