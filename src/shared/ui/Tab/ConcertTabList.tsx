@@ -30,7 +30,7 @@ function ConcertTabList({
       sx={{
         position: stickyTop !== undefined ? "sticky" : "static",
         top: stickyTop,
-        zIndex: stickyTop ? 60 : "auto",
+        zIndex: stickyTop !== undefined ? 60 : "auto",
         backgroundColor: "#14171B",
         borderBottom: 2,
         borderColor: "#222831",

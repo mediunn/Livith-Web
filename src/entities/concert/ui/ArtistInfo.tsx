@@ -1,3 +1,4 @@
+import { reportConcertInfo } from "../utils/reportConcertInfo";
 import InstagramIcon from "../../../shared/assets/InstagramIcon.svg";
 import TwitterIcon from "../../../shared/assets/TwitterIcon.svg";
 import { formatDebutDate } from "../utils/formatDebutDate";
@@ -29,8 +30,7 @@ function ArtistInfo({
   imgUrl,
 }: ArtistInfoProps) {
   const handleClick = () => {
-    window.amplitude.track("click_report_artist_info");
-    window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
+    reportConcertInfo("click_report_artist_info");
   };
 
   return (

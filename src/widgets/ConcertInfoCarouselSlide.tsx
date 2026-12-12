@@ -16,9 +16,8 @@ function ConcertInfoCarouselSlide({
   ticketUrl,
 }: MainImageCarouselSlideProps) {
   const handleClick = () => {
-    if (ticketUrl) {
-      window.open(ticketUrl, "_blank");
-    }
+    if (!ticketUrl) return;
+    window.open(ticketUrl, "_blank");
   };
 
   return (

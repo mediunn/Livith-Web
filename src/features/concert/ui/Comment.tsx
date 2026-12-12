@@ -1,5 +1,5 @@
 import { useState } from "react";
-import ProfileIcon from "../../../shared/assets/ProfileIcon.svg";
+import CommentCard from "./CommentCard";
 import { useDeleteConcertComment } from "../model/useDeleteConcertComment";
 import { useReportComment } from "../model/useReportComment";
 import { toast } from "react-toastify";
@@ -103,7 +103,7 @@ function Comment({
           position: "top-center",
           autoClose: 3000,
           pauseOnFocusLoss: false,
-        }
+        },
       );
       setIsModalOpen(false);
       reportReason.reset();
@@ -128,25 +128,17 @@ function Comment({
 
   return (
     <>
-      <div className="px-16 py-21 bg-grayScaleBlack90 rounded-6">
-        <div className="flex justify-between items-end items-center">
-          <div className="flex items-center">
-            <img src={ProfileIcon} className="w-32 h-32" />
-            <p className="pl-8 text-grayScaleBlack30 text-Body3-sm font-semibold font-NotoSansKR">
-              {nickname}
-            </p>
-          </div>
-
+      <CommentCard
+        nickname={nickname}
+        content={content}
+        action={
           <SmallReportBtn
             onClick={handleButtonClick}
             variant={isMyComment ? "my" : "not"}
             label={isMyComment ? "삭제" : "신고"}
           />
-        </div>
-        <p className="pt-12 text-grayScaleWhite text-Body2-re font-regular font-NotoSansKR break-words whitespace-pre-wrap">
-          {content}
-        </p>
-      </div>
+        }
+      />
       {isMyComment ? (
         <DangerModal
           isOpen={isModalOpen}

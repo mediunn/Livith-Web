@@ -1,3 +1,4 @@
+import { reportConcertInfo } from "../utils/reportConcertInfo";
 import SmallReportBtn from "../../../shared/ui/SmallReportButton/SmallReportButton";
 import ConcertInfoCarousel from "../../../widgets/ConcertInfoCarousel";
 import { ConcertRequired } from "../api/getConcertRequiredInfo";
@@ -7,10 +8,12 @@ type RequiredInfoProps = {
   ticketUrl: string;
 };
 
-function RequiredInfo({ concertRequiredInfo, ticketUrl }: RequiredInfoProps) {
+function RequiredInfo({
+  concertRequiredInfo,
+  ticketUrl,
+}: RequiredInfoProps) {
   const handleClick = () => {
-    window.amplitude.track("click_report_concert_info");
-    window.location.href = "https://forms.gle/aMj5C4LhDcMzueWz5";
+    reportConcertInfo("click_report_concert_info");
   };
 
   return (

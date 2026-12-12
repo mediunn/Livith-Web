@@ -1,6 +1,5 @@
-import { useEffect } from "react";
 import Comment from "../../../features/concert/ui/Comment";
-import { useInView } from "react-intersection-observer";
+import ConcertCommentList from "./ConcertCommentList";
 
 interface CommentTabPanelProps {
   comments: {
@@ -10,6 +9,7 @@ interface CommentTabPanelProps {
     content: string;
     createdAt: string;
   }[];
+  totalCount?: number;
   fetchNextPage: () => void;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
@@ -18,6 +18,7 @@ interface CommentTabPanelProps {
 
 function CommentTabPanel({
   comments,
+  totalCount,
   fetchNextPage,
   hasNextPage,
   isFetchingNextPage,
@@ -25,33 +26,24 @@ function CommentTabPanel({
 }: CommentTabPanelProps) {
   const accessToken = localStorage.getItem("accessToken") ?? "";
 
-  const { ref } = useInView({
-    triggerOnce: false,
-    onChange: (inView) => {
-      if (inView && hasNextPage && !isFetchingNextPage && fetchNextPage) {
-        fetchNextPage();
-      }
-    },
-  });
-
   return (
-    <div className="px-16 py-20 flex flex-col gap-16">
-      {comments.map((comment) => {
-        return (
-          <div key={comment.id}>
-            <Comment
-              id={comment.id}
-              userId={comment.userId}
-              nickname={comment.nickname}
-              content={comment.content}
-              myUserId={myUserId}
-              accessToken={accessToken}
-            />
-          </div>
-        );
-      })}
-      {hasNextPage && <div ref={ref} className="h-10" />}
-    </div>
+    <ConcertCommentList
+      comments={comments}
+      totalCount={totalCount}
+      hasNextPage={hasNextPage}
+      onLoadMore={isFetchingNextPage ? undefined : fetchNextPage}
+      emptyText="첫 댓글을 달아보세요!"
+      renderComment={(comment) => (
+        <Comment
+          id={comment.id}
+          userId={comment.userId}
+          nickname={comment.nickname}
+          content={comment.content}
+          myUserId={myUserId}
+          accessToken={accessToken}
+        />
+      )}
+    />
   );
 }
 

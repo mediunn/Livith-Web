@@ -1,62 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import ScheduleInfo from "./ScheduleInfo";
-import RequiredInfo from "./RequiredInfo";
-import MdInfo from "./MdInfo";
-import { Schedule } from "../api/getSchedule";
-import { ConcertRequired } from "../api/getConcertRequiredInfo";
-import { Md } from "../api/getMd";
-import TicketWebsiteBtn from "./TicketWebsiteBtn";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import ConcertDetailSections, {
+  type ConcertDetailSectionsProps,
+} from "./ConcertDetailSections";
 import ConcertSettingSnackBar from "../../../features/interest/ui/ConcertSettingSnackBar";
 import { ConcertStatus } from "../../../entities/concert/types";
 
-interface ConcertTabPanelProps {
+type ConcertTabPanelProps = Omit<
+  ConcertDetailSectionsProps,
+  "onTicketClick" | "onOpenMd" | "ticketReturnNotice"
+> & {
   concertId: number;
-  ticketUrl: string;
-  schedules: Schedule[] | null;
-  concertRequiredInfo: ConcertRequired[] | null;
-  mds: Md[] | null;
   status: string;
-  focusTarget?:
-    | "schedule"
-    | "ticket"
-    | "md"
-    | "setlist"
-    | "concertDetail"
-    | null;
-}
+};
 
 function ConcertTabPanel({
   concertId,
   ticketUrl,
   schedules,
   concertRequiredInfo,
-  mds,
+  mdList,
   status,
   focusTarget,
 }: ConcertTabPanelProps) {
+  const navigate = useNavigate();
   const [showSnackBar, setShowSnackBar] = useState(false);
-
-  const scheduleRef = useRef<HTMLDivElement>(null);
-  const ticketRef = useRef<HTMLDivElement>(null);
-  const mdRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!focusTarget) return;
-
-    setTimeout(() => {
-      if (focusTarget === "schedule") {
-        scheduleRef.current?.scrollIntoView({ behavior: "smooth" });
-      }
-
-      if (focusTarget === "ticket") {
-        ticketRef.current?.scrollIntoView({ behavior: "smooth" });
-      }
-
-      if (focusTarget === "md") {
-        mdRef.current?.scrollIntoView({ behavior: "smooth" });
-      }
-    }, 100);
-  }, [focusTarget]);
 
   // visibilitychange 기반 복귀 감지
   useEffect(() => {
@@ -86,40 +54,25 @@ function ConcertTabPanel({
   };
 
   return (
-    <>
-      {schedules && schedules.length > 0 && (
-        <div ref={scheduleRef}>
-          <ScheduleInfo schedules={schedules} showReportButton={true} />
-        </div>
-      )}
-      {ticketUrl && (
-        <div className="mx-16 mt-10">
-          <TicketWebsiteBtn ticketUrl={ticketUrl} onClick={handleTicketClick} />
-        </div>
-      )}
-
-      {showSnackBar && (
-        <div className="fixed bottom-16 left-[50vw] -translate-x-1/2 w-[88%] max-w-400 z-50">
-          <ConcertSettingSnackBar
-            id={concertId}
-            onClose={() => setShowSnackBar(false)}
-          />
-        </div>
-      )}
-
-      {concertRequiredInfo && concertRequiredInfo.length > 0 && (
-        <RequiredInfo
-          concertRequiredInfo={concertRequiredInfo}
-          ticketUrl={ticketUrl}
-        />
-      )}
-
-      {mds && mds.length > 0 && (
-        <div ref={mdRef}>
-          <MdInfo mds={mds} concertId={concertId} mdCount={mds.length} />
-        </div>
-      )}
-    </>
+    <ConcertDetailSections
+      ticketUrl={ticketUrl}
+      schedules={schedules}
+      concertRequiredInfo={concertRequiredInfo}
+      mdList={mdList}
+      focusTarget={focusTarget}
+      onTicketClick={handleTicketClick}
+      onOpenMd={() => navigate(`/md/${concertId}`)}
+      ticketReturnNotice={
+        showSnackBar && (
+          <div className="fixed bottom-16 left-[50vw] -translate-x-1/2 w-[88%] max-w-400 z-50">
+            <ConcertSettingSnackBar
+              id={concertId}
+              onClose={() => setShowSnackBar(false)}
+            />
+          </div>
+        )
+      }
+    />
   );
 }
 

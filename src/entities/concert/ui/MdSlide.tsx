@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
 import "swiper/css";
@@ -10,11 +9,10 @@ import ConcertSlideNextArrow from "../../../shared/assets/ConcertSlideNextArrow.
 import { Md } from "../api/getMd";
 
 type MdSlideProps = {
-  mds: Md[];
+  mdList: Md[];
 };
 
-function MdSlide({ mds }: MdSlideProps) {
-  const navigate = useNavigate();
+function MdSlide({ mdList }: MdSlideProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [isBeginning, setIsBeginning] = useState(true);
   const [isEnd, setIsEnd] = useState(false);
@@ -97,7 +95,7 @@ function MdSlide({ mds }: MdSlideProps) {
           setIsEnd(swiper.isEnd);
         }}
       >
-        {mds.map((md) => (
+        {mdList.map((md) => (
           <SwiperSlide key={md.id} style={{ width: 108 }}>
             <MdSlideCard name={md.name} price={md.price} imageUrl={md.imgUrl} />
           </SwiperSlide>

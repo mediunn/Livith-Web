@@ -1,17 +1,14 @@
-import { useNavigate } from "react-router-dom";
 import MdSlide from "../../../entities/concert/ui/MdSlide";
 import ConcertRightArrow from "../../../shared/assets/ConcertRightArrow.svg";
 import { Md } from "../api/getMd";
 
 type MdInfoProps = {
-  concertId: number;
-  mds: Md[];
+  mdList: Md[];
   mdCount: number;
+  onOpenMd?: () => void;
 };
 
-function MdInfo({ mds, concertId, mdCount }: MdInfoProps) {
-  const navigate = useNavigate();
-
+function MdInfo({ mdList, mdCount, onOpenMd }: MdInfoProps) {
   return (
     <>
       <div>
@@ -29,17 +26,19 @@ function MdInfo({ mds, concertId, mdCount }: MdInfoProps) {
           <p className="text-grayScaleWhite text-Body1-sm font-semibold font-NotoSansKR">
             한 눈에 확인해요
           </p>
-          {mds.length > 1 && (
+          {mdList.length > 1 && (
             <button
               className="absolute bottom-20 right-16 w-24 h-24 bg-transparent border-none p-0 cursor-pointer"
-              onClick={() => navigate(`/md/${concertId}`)}
+              aria-label="MD 상세 보기"
+              disabled={!onOpenMd}
+              onClick={onOpenMd}
             >
               <img src={ConcertRightArrow} className="w-full h-full" />
             </button>
           )}
         </div>
 
-        {mds.length > 0 && <MdSlide mds={mds} />}
+        {mdList.length > 0 && <MdSlide mdList={mdList} />}
       </div>
     </>
   );
